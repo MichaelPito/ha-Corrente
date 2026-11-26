@@ -552,3 +552,7 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
   - nessuna richiesta nuova (GitHub e modulo); Home Assistant ancora 2026.11.2;
   - 📌 **lancio rinviato**: la finestra del 17–20 novembre è passata senza descrizione e topic della repo (prompt A dell'owner). Tutto il resto è pronto (`docs/LANCIO.md`, ordine del giorno; ramo `claude/launch-hacs-strict`). Il lancio riparte il giorno in cui l'owner fa il prompt A: nuova data da fissare con lui;
   - **Prossimi pezzi:** lancio appena l'owner fa il prompt A; test a casa dell'owner (anche in versione rapida); dicembre: AEM 2027, Winterthur, AGE, gestori senza file, Vorderthal e Arosa con i file nuovi; gennaio: BKW e voci federali nei prezzi dinamici di Primeo 2027.
+
+- **23–26 novembre 2026** (sessioni automatiche):
+  - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner; Massagno (AEM) 2027 ancora 404 (23 novembre); test spostati su Home Assistant 2026.11.3 (24 novembre);
+  - ✅ **beta di Home Assistant 2026.12 (b0)** provata da installazione nuova (26 novembre): cinque configurazioni (Italia biorario, Italia PUN, Lugano, Aesch Primeo dinamico, Dietikon EKZ dinamico) caricate, 31 sensori con valori, nessun errore di Corrente nel registro, card e guida a posto.
