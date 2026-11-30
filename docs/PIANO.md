@@ -556,3 +556,7 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
 - **23–26 novembre 2026** (sessioni automatiche):
   - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner; Massagno (AEM) 2027 ancora 404 (23 novembre); test spostati su Home Assistant 2026.11.3 (24 novembre);
   - ✅ **beta di Home Assistant 2026.12 (b0)** provata da installazione nuova (26 novembre): cinque configurazioni (Italia biorario, Italia PUN, Lugano, Aesch Primeo dinamico, Dietikon EKZ dinamico) caricate, 31 sensori con valori, nessun errore di Corrente nel registro, card e guida a posto.
+
+- **27–30 novembre 2026** (sessioni automatiche):
+  - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner; beta 2026.12 arrivata a b2 (si riprova sulla versione finale di inizio dicembre);
+  - 📌 nelle sessioni cloud GitHub si raggiunge ora solo con `gh api` (REST). Per Claude, nel giorno del lancio: controlli a mano con `gh api -X POST repos/MichaelPito/ha-corrente/actions/workflows/tests.yml/dispatches -f ref=main` (idem `validate.yml`), esiti con `gh api "repos/MichaelPito/ha-corrente/actions/runs?branch=main&per_page=5"`, rilascio con `.../workflows/release.yml/dispatches -f ref=main`, ultima release con `gh api repos/MichaelPito/ha-corrente/releases/latest`.
