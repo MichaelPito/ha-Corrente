@@ -228,5 +228,11 @@ Quindi Corrente **non** aggiunge più sempre le stesse voci. Per ogni gestore e 
 - **EW Rothrist 2026** («EWR.Netz S», «EWR.Netz S flex») e **Vilters-Wangs 2026** («Haushalt Basis N», «Haushalt Flex N», «Haushalt Flex mit Flexbonus N»): la rete per le case è scritta 0,82 / 0,841 CHF/kWh invece di 8,2 / 8,41 Rp. Diviso per dieci torna con ElCom (Rothrist 8,2 Rp esatti). Tabella curata `KNOWN_TENFOLD_PRICES`, solo per queste tariffe e quell'anno; i file 2027 sono giusti. Le tariffe non per le case (industria, cantieri, illuminazione) restano come sono: non si possono controllare con ElCom.
 - **Oberbuchsiten 2026**: il file contiene solo la tariffa per cantieri; le case dovranno aspettare il file 2027 (gennaio).
 
+### Controllo di inizio dicembre (1 dicembre 2026)
+- Confronto 2027 ripetuto da zero (`tools/elcom_sweep.py`): 309 su 316 entro 0,6 Rp (98%). **23 gestori in più si leggono** rispetto a metà novembre, quasi tutti a 0,0 Rp da ElCom: fra questi **AEW** (prima il link era una pagina web) e **Yverdon**.
+- 27 gestori risultavano «senza file leggibile», ma per quasi tutti è stata la rete del contenitore di Claude (connessioni chiuse dal proxy dopo centinaia di scaricamenti): SAK, Nyon e Baden riprovati poco dopo si leggono regolarmente. **Per il conteggio dei file leggibili vale il massimo fra più passaggi, non un passaggio solo.**
+- **Werke Horgen 2027**: il link presso ElCom risponde 404 (il gestore ha tolto il file). Chi ha già configurato Corrente continua con l'ultima copia salvata; una configurazione nuova fallisce finché il gestore non rimette il file. Da ricontrollare.
+- Ancora senza file 2027: **AEM Massagno** (404), **Stadtwerk Winterthur**, **AGE** (Chiasso).
+
 ### Siti dei gestori che non rispondono
 - 30 ottobre 2026: `www.lausanne.ch` interrompe le connessioni (e `lausanne.ch` risponde 503) per ore, dal server cloud. Dalla v0.3.8 Corrente tiene l'ultima copia del file (in memoria e su disco, `.storage/corrente.tariff_file.<entry>`) e la usa finché ha prezzi in vigore oggi.
