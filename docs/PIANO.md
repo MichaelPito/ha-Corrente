@@ -560,3 +560,7 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
 - **27–30 novembre 2026** (sessioni automatiche):
   - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner; beta 2026.12 arrivata a b2 (si riprova sulla versione finale di inizio dicembre);
   - 📌 nelle sessioni cloud GitHub si raggiunge ora solo con `gh api` (REST). Per Claude, nel giorno del lancio: controlli a mano con `gh api -X POST repos/MichaelPito/ha-corrente/actions/workflows/tests.yml/dispatches -f ref=main` (idem `validate.yml`), esiti con `gh api "repos/MichaelPito/ha-corrente/actions/runs?branch=main&per_page=5"`, rilascio con `.../workflows/release.yml/dispatches -f ref=main`, ultima release con `gh api repos/MichaelPito/ha-corrente/releases/latest`.
+
+- **1 dicembre 2026** (sessione automatica):
+  - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner; beta 2026.12 a b3;
+  - ✅ **controllo di dicembre dei file 2027** (confronto ElCom da zero): 309 su 316 entro 0,6 Rp (98%); 23 gestori in più si leggono (fra cui AEW e Yverdon); Horgen ha tolto il file (404); Massagno, Winterthur e AGE ancora senza file 2027. Dettagli in `docs/FONTI-DATI.md`. Nessuna correzione necessaria nel codice.
