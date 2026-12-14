@@ -565,3 +565,9 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
   - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner; beta 2026.12 a b3;
   - ✅ **controllo di dicembre dei file 2027** (confronto ElCom da zero): 309 su 316 entro 0,6 Rp (98%); 23 gestori in più si leggono (fra cui AEW e Yverdon); Horgen ha tolto il file (404); Massagno, Winterthur e AGE ancora senza file 2027. Dettagli in `docs/FONTI-DATI.md`. Nessuna correzione necessaria nel codice.
   - sera del 2 dicembre: ✅ **Home Assistant 2026.12.0** uscita; Corrente provato da installazione nuova (cinque configurazioni, 31 sensori con valori, nessun errore nel registro, card con i prezzi di domani e guida a posto); test spostati su `pytest-homeassistant==2026.12.0` (si provano con i controlli di GitHub prima del prossimo rilascio); README «tested on 2025.10 and 2026.12.0».
+
+- **8–14 dicembre 2026** (sessioni automatiche):
+  - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A dell'owner (descrizione e topic della repo ancora vuoti);
+  - test spostati su Home Assistant 2026.12.1 (8 dicembre) e 2026.12.2 (11 dicembre); 286 test e ruff verdi in locale;
+  - 14 dicembre, ricontrollo dei gestori di dicembre: AEM Massagno e Werke Horgen ancora 404, Winterthur e AGE ancora solo 2026; Vorderthal e Arosa chiusi (differenza dai dati del gestore, scelta della rete giusta). Dettagli in `docs/FONTI-DATI.md`.
+  - **Prossimi pezzi:** lancio appena l'owner fa il prompt A; test a casa dell'owner (anche in versione rapida); fine dicembre: ultimo controllo di AEM, Horgen, Winterthur e AGE prima del 1° gennaio; gennaio: BKW e voci federali nei prezzi dinamici di Primeo 2027.
