@@ -571,3 +571,8 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
   - test spostati su Home Assistant 2026.12.1 (8 dicembre) e 2026.12.2 (11 dicembre); 286 test e ruff verdi in locale;
   - 14 dicembre, ricontrollo dei gestori di dicembre: AEM Massagno e Werke Horgen ancora 404, Winterthur e AGE ancora solo 2026; Vorderthal e Arosa chiusi (differenza dai dati del gestore, scelta della rete giusta). Dettagli in `docs/FONTI-DATI.md`.
   - **Prossimi pezzi:** lancio appena l'owner fa il prompt A; test a casa dell'owner (anche in versione rapida); fine dicembre: ultimo controllo di AEM, Horgen, Winterthur e AGE prima del 1° gennaio; gennaio: BKW e voci federali nei prezzi dinamici di Primeo 2027.
+
+- **15 dicembre 2026**:
+  - l'owner scrive «ok, vai avanti». Prova di impostare io descrizione e topic con `gh api`: il proxy delle sessioni cloud rifiuta le modifiche alle impostazioni della repo («Repository settings writes are not permitted through this proxy»), quindi il prompt A in Claude in Chrome resta necessario;
+  - ✅ **versione di lancio pronta** sul ramo `claude/launch-0.3.17`: controllo HACS senza `ignore`, versione 0.3.17 (provata su Home Assistant 2026.12, controllo HACS completo, dati di dicembre), changelog e novità nella guida in EN/IT/DE/FR; 286 test e ruff verdi in locale. Entra in `main` subito dopo il prompt A.
+  - **Prossimi pezzi:** prompt A (owner) → merge di `claude/launch-0.3.17`, controlli GitHub a mano, rilascio → prompt C e D (owner); fine dicembre: ultimo controllo di AEM, Horgen, Winterthur e AGE; gennaio: BKW e voci federali nei prezzi dinamici di Primeo 2027.
