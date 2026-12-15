@@ -2,6 +2,15 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.17] — 2026-12-15
+
+### Changed
+- Tested on Home Assistant 2026.12 (2026.12.2); the oldest supported version stays 2025.10.
+- The repository now passes HACS's full check (description and topics included), the step before the request to join the community catalog used by the Home Assistant Marketplace and HACS.
+
+### Data
+- December check of the 2027 tariff files against ElCom: 309 of 316 readable operators within 0.6 Rp./kWh. Still without a 2027 file: Massagno (AEM), Werke Horgen, Stadtwerk Winterthur, AGE (Chiasso); Corrente explains it under Settings → Repairs and starts again by itself when the file appears.
+
 ## [0.3.16] — 2026-11-11
 
 ### Fixed
