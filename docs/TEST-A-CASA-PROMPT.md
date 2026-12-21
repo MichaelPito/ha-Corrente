@@ -8,7 +8,7 @@
 Lavori per conto di Domenico, sul suo laptop Windows, su richiesta di Claude Code che sviluppa Corrente (integrazione di Home Assistant per i prezzi della luce in Svizzera e in Italia: https://github.com/MichaelPito/ha-corrente). Obiettivo: installare Home Assistant in una macchina virtuale VirtualBox collegata alla rete di casa, così Domenico prova Corrente con la sua tariffa e i suoi dispositivi.
 
 REGOLE (valgono per tutto il compito):
-- Lavora solo nella cartella C:\Users\domen\OneDrive\Desktop\Claude\Smarthome. Non cancellare né spostare file fuori da qui.
+- Lavora solo nella cartella C:\Users\domen\OneDrive\Desktop\Claude\Smarthome e in C:\HomeAssistantVM (passo 1). Non cancellare né spostare file fuori da queste due cartelle.
 - Prima di installare un programma o cambiare un'impostazione di Windows, dimmi cosa farai e aspetta il mio «sì».
 - Non chiedere, non scrivere e non salvare password, codici o token. Le password le scrivo io, nel browser.
 - Nessun costo e nessun pagamento. Scarica solo da siti ufficiali (home-assistant.io e il suo GitHub, virtualbox.org o winget).
