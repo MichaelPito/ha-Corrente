@@ -4,6 +4,8 @@
 > Tempo: circa 45 minuti la prima volta (di cui 15–20 di attesa mentre Home Assistant si installa).
 > Non serve saper programmare. Se qualcosa non va, **fermati e scrivimi in chat** cosa vedi (anche una foto dello schermo va benissimo).
 
+> **Dicembre 2026:** l'installazione sul laptop la fa una sessione Claude Code sul laptop stesso: prompt pronto in [`TEST-A-CASA-PROMPT.md`](TEST-A-CASA-PROMPT.md). Le parti 1 e 2 qui sotto restano come riferimento.
+
 ## Versione rapida (circa 10 minuti, senza installare niente)
 
 Se oggi non hai 45 minuti: la parte più importante, cioè **la tua tariffa**, si prova anche sul Home Assistant di prova che Claude tiene acceso nella sessione di lavoro su Corrente, con l'ultima versione di Corrente.
