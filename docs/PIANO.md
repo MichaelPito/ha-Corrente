@@ -576,3 +576,9 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
   - l'owner scrive «ok, vai avanti». Prova di impostare io descrizione e topic con `gh api`: il proxy delle sessioni cloud rifiuta le modifiche alle impostazioni della repo («Repository settings writes are not permitted through this proxy»), quindi il prompt A in Claude in Chrome resta necessario;
   - ✅ **versione di lancio pronta** sul ramo `claude/launch-0.3.17`: controllo HACS senza `ignore`, versione 0.3.17 (provata su Home Assistant 2026.12, controllo HACS completo, dati di dicembre), changelog e novità nella guida in EN/IT/DE/FR; 286 test e ruff verdi in locale. Entra in `main` subito dopo il prompt A.
   - **Prossimi pezzi:** prompt A (owner) → merge di `claude/launch-0.3.17`, controlli GitHub a mano, rilascio → prompt C e D (owner); fine dicembre: ultimo controllo di AEM, Horgen, Winterthur e AGE; gennaio: BKW e voci federali nei prezzi dinamici di Primeo 2027.
+
+- **21–22 dicembre 2026**:
+  - test spostati su Home Assistant 2026.12.3 (21 dicembre), in `main` e nel ramo `claude/launch-0.3.17`; 286 test e ruff verdi in locale;
+  - **test a casa partito** (21 dicembre): la sessione cloud non raggiunge il laptop (le cartelle di Remote Control, «Smarthome» compresa, risultano non disponibili alle sessioni cloud), quindi l'owner ha lanciato il prompt di `docs/TEST-A-CASA-PROMPT.md` in una sessione Claude Code sul laptop (cartella Smarthome): VirtualBox, Home Assistant OS in rete bridged, Corrente dal Marketplace con «Aggiungi da link». Si aspetta il resoconto;
+  - nessuna richiesta nuova (GitHub e modulo); il lancio aspetta il prompt A.
+  - **Prossimi pezzi:** resoconto del test a casa → correzioni nella 0.3.17 o dopo; prompt A (owner) → merge di `claude/launch-0.3.17`, controlli GitHub a mano, rilascio → prompt C e D; fine dicembre: ultimo controllo di AEM, Horgen, Winterthur e AGE; gennaio: BKW e voci federali nei prezzi dinamici di Primeo 2027.
