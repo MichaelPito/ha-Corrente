@@ -234,6 +234,7 @@ Quindi Corrente **non** aggiunge più sempre le stesse voci. Per ogni gestore e 
 - **Werke Horgen 2027**: il link presso ElCom risponde 404 (il gestore ha tolto il file). Chi ha già configurato Corrente continua con l'ultima copia salvata; una configurazione nuova fallisce finché il gestore non rimette il file. Da ricontrollare.
 - Ancora senza file 2027: **AEM Massagno** (404), **Stadtwerk Winterthur**, **AGE** (Chiasso).
 - **Ricontrollo del 14 dicembre:** niente di cambiato per i quattro: AEM Massagno e Werke Horgen 404; Stadtwerk Winterthur e AGE con file che contengono solo il 2026. **Vorderthal** (1,1 Rp) e **Arosa** (0,8 Rp) con i file 2027: stessa differenza di novembre e rete per le case giusta (casa con casa), quindi la differenza viene dai dati del gestore. Chiusi; non serve correggere il codice.
+- **Ultimo controllo prima di gennaio (23 dicembre):** ancora nessun file 2027 per i quattro. AEM Massagno e Werke Horgen 404; Stadtwerk Winterthur solo 2026; AGE (Chiasso) ora risponde 403 al nostro programma (il 14 dicembre il file si leggeva, solo 2026): non si aggira, si riprova a gennaio. Dal 1° gennaio, finché manca il file, chi usa questi gestori vede l'avviso in Impostazioni → Riparazioni.
 
 ### Siti dei gestori che non rispondono
 - 30 ottobre 2026: `www.lausanne.ch` interrompe le connessioni (e `lausanne.ch` risponde 503) per ore, dal server cloud. Dalla v0.3.8 Corrente tiene l'ultima copia del file (in memoria e su disco, `.storage/corrente.tariff_file.<entry>`) e la usa finché ha prezzi in vigore oggi.
