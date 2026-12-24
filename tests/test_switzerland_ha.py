@@ -308,6 +308,64 @@ async def test_new_year_without_new_file_raises_a_repair(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
+async def test_tariff_gone_in_the_new_year_asks_the_user(
+    hass: HomeAssistant, mock_ch: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """The chosen tariff is not in the new file: the closest one is used and Repairs asks
+    to check it, until the user chooses again (37 of 270 household tariffs in 2027)."""
+    freezer.move_to(WEDNESDAY_10AM)
+    old = {
+        **AIL_DAY_NIGHT,
+        "electricity_tariff": "Casa giorno-notte vecchia-electricity",
+        "grid_tariff": "Casa giorno-notte vecchia-grid7",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, data=old)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    issue_id = f"tariff_renamed_{entry.entry_id}"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    contract = entry.runtime_data.switzerland.data.contract
+    assert issue.translation_placeholders["changes"].splitlines() == [
+        f"- {old['electricity_tariff']} → **{contract.electricity.name}**",
+        f"- {old['grid_tariff']} → **{contract.grid.name}**",
+    ]
+
+    # The options open on the tariff used meanwhile; saving a choice ends the notice.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "contract"}
+    )
+    assert result["step_id"] == "ch_tariff"
+    assert _suggestions(result)["electricity_tariff"] == contract.electricity.name
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"electricity_tariff": AIL_DAY_NIGHT["electricity_tariff"]}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], _suggestions(result)
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_removing_the_entry_removes_the_tariff_notice(
+    hass: HomeAssistant, mock_ch: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(WEDNESDAY_10AM)
+    entry = MockConfigEntry(domain=DOMAIN, data={**AIL_DAY_NIGHT, "grid_tariff": "Rete vecchia"})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    issue_id = f"tariff_renamed_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
 async def test_removing_the_entry_removes_its_repair(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
 ) -> None:

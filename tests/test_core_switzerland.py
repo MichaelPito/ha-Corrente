@@ -27,6 +27,8 @@ from custom_components.corrente.core.switzerland import (
     national_charges,
     parse_tariffs,
     price_of_windows,
+    same_product,
+    successor,
     suggest_grid,
     suggest_matching,
     suggest_regional_fees,
@@ -1077,3 +1079,35 @@ def test_fee_suggestion_counts_monthly_fees() -> None:
         electricity, [households, businesses], 922, 0.1, 2027, grid, "Blumenstein"
     )
     assert fees == [households]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "same"),
+    [
+        ("Nature_Energie_Simple_2026", "Nature_Energie_Simple_2027", True),
+        ("Nature_Energie_Simple_2026", "Nature+_Energie_Simple_2027", False),
+        ("IPN-26 Energietarif", "IPN-27 Energietarif", True),
+        ("ae Basis", "ae Basis (1)", True),
+        ("Energie ecco 2026", "Energie ecco 01.2027-03.2027", True),
+        ("DT Doppeltarif - N", "2027- DT Doppeltarif - N ", True),
+        ("Netznutzung NE7 < 50'000 kWh", "Netznutzung NE7 > 50'000 kWh 2027", False),
+        ("Netz bis 25 A", "Netz bis 40 A", False),
+        ("Rete – Categoria E (3×63A)", "Rete – Categoria B (3×63A)", False),
+    ],
+)
+def test_same_product_in_two_years(old: str, new: str, same: bool) -> None:
+    """Names from the operators' 2026 and 2027 files."""
+    assert same_product(old, new, 2027) is same
+
+
+def test_successor_keeps_the_kind_of_use() -> None:
+    """By name alone "Standart Netznutzung" became "MS Netz Industrie"."""
+    model = next(
+        t
+        for t in parse_tariffs(json.loads((FIXTURES / "ail-2027.json").read_text("utf-8")))
+        if t.tariff_type == "electricity"
+    )
+    names = ("Industrie Energie", "Haushalt Energie", "Baustrom Energie")
+    tariffs = [replace(model, name=name) for name in names]
+    assert successor("Standart Energie", tariffs).name == "Haushalt Energie"
+    assert successor("Baustrom temporär", tariffs).name == "Baustrom Energie"

@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.16",
+ "version": "0.3.17",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1077,10 +1077,10 @@
       "fr": "Dans les options"
      },
      "body": {
-      "en": "In Corrente's options choose **Contract or tariff** to change your prices (Italy) or your energy product, grid tariff and fees (Switzerland). At the new year Corrente switches to the operator's new file by itself; if the operator has not published it yet, **Repairs** explains it.",
-      "it": "Nelle opzioni di Corrente scegli **Contratto o tariffa** per cambiare i prezzi (Italia) o prodotto di energia, tariffa di rete e tributi (Svizzera). A inizio anno Corrente passa da solo al nuovo file del gestore; se il gestore non l'ha ancora pubblicato, lo spiega **Riparazioni**.",
-      "de": "In den Optionen von Corrente **Vertrag oder Tarif** wählen, um die Preise (Italien) oder Energieprodukt, Netztarif und Abgaben (Schweiz) zu ändern. Zum neuen Jahr wechselt Corrente selbst zur neuen Datei des Betreibers; hat er sie noch nicht veröffentlicht, erklärt es **Reparaturen**.",
-      "fr": "Dans les options de Corrente, choisissez **Contrat ou tarif** pour changer vos prix (Italie) ou votre produit d'énergie, votre tarif de réseau et vos taxes (Suisse). À la nouvelle année, Corrente passe seul au nouveau fichier du gestionnaire ; s'il ne l'a pas encore publié, **Réparations** l'explique."
+      "en": "In Corrente's options choose **Contract or tariff** to change your prices (Italy) or your energy product, grid tariff and fees (Switzerland). At the new year Corrente switches to the operator's new file by itself; if the operator has not published it yet, **Repairs** explains it. If your tariff is no longer in the new file, Corrente uses the closest one and **Repairs** asks you to choose again.",
+      "it": "Nelle opzioni di Corrente scegli **Contratto o tariffa** per cambiare i prezzi (Italia) o prodotto di energia, tariffa di rete e tributi (Svizzera). A inizio anno Corrente passa da solo al nuovo file del gestore; se il gestore non l'ha ancora pubblicato, lo spiega **Riparazioni**. Se la tua tariffa non c'è più nel nuovo file, Corrente usa la più simile e **Riparazioni** ti chiede di scegliere di nuovo.",
+      "de": "In den Optionen von Corrente **Vertrag oder Tarif** wählen, um die Preise (Italien) oder Energieprodukt, Netztarif und Abgaben (Schweiz) zu ändern. Zum neuen Jahr wechselt Corrente selbst zur neuen Datei des Betreibers; hat er sie noch nicht veröffentlicht, erklärt es **Reparaturen**. Steht der gewählte Tarif nicht mehr in der neuen Datei, verwendet Corrente den ähnlichsten, und **Reparaturen** bittet um eine neue Wahl.",
+      "fr": "Dans les options de Corrente, choisissez **Contrat ou tarif** pour changer vos prix (Italie) ou votre produit d'énergie, votre tarif de réseau et vos taxes (Suisse). À la nouvelle année, Corrente passe seul au nouveau fichier du gestionnaire ; s'il ne l'a pas encore publié, **Réparations** l'explique. Si votre tarif n'est plus dans le nouveau fichier, Corrente utilise le plus proche et **Réparations** vous demande de choisir à nouveau."
      },
      "action": {
       "path": "/config/integrations/integration/corrente",
@@ -1223,6 +1223,24 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.17",
+   "date": "2026-12-24",
+   "items": {
+    "en": [
+     "Switzerland: if your operator drops or renames your tariff in the new year, Repairs now tells you which one Corrente is using and asks you to check it."
+    ],
+    "it": [
+     "Svizzera: se con il nuovo anno il gestore toglie o rinomina la tua tariffa, Riparazioni ti dice quale sta usando Corrente e ti chiede di controllarla."
+    ],
+    "de": [
+     "Schweiz: Wenn der Netzbetreiber deinen Tarif zum neuen Jahr streicht oder umbenennt, zeigt Reparaturen jetzt, welchen Corrente verwendet, und bittet dich, ihn zu prüfen."
+    ],
+    "fr": [
+     "Suisse : si votre gestionnaire supprime ou renomme votre tarif à la nouvelle année, Réparations indique désormais lequel Corrente utilise et vous demande de le vérifier."
+    ]
+   }
+  },
   {
    "version": "0.3.16",
    "date": "2026-11-11",

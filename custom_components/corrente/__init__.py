@@ -29,6 +29,7 @@ from .coordinator import (
     SwissTariffCoordinator,
     elcom_check_store,
     no_tariffs_issue_id,
+    renamed_issue_id,
     tariff_file_store,
 )
 from .coordinator_gme import GmePriceCoordinator, gme_store
@@ -123,7 +124,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: CorrenteConfigEntry) ->
 
 async def async_remove_entry(hass: HomeAssistant, entry: CorrenteConfigEntry) -> None:
     """Remove what the entry left in Repairs, and the guide's notice with the last entry."""
-    ir.async_delete_issue(hass, DOMAIN, no_tariffs_issue_id(entry.entry_id))
+    for issue_id in (no_tariffs_issue_id, renamed_issue_id):
+        ir.async_delete_issue(hass, DOMAIN, issue_id(entry.entry_id))
     for store in (tariff_file_store, elcom_check_store, gme_store):
         await store(hass, entry.entry_id).async_remove()
     if not any(e.entry_id != entry.entry_id for e in hass.config_entries.async_entries(DOMAIN)):

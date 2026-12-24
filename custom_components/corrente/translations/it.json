@@ -330,6 +330,10 @@
     "no_tariffs_in_force": {
       "title": "Nessuna tariffa in vigore: {operator}",
       "description": "Corrente non trova prezzi in vigore oggi ({date}) per {operator}: il file delle tariffe non si può leggere o non ha prezzi per oggi. Succede di solito a inizio anno, quando il gestore non ha ancora pubblicato il file del nuovo anno o ElCom indica ancora quello dell'anno prima.\n\nCorrente continua a controllare e riparte da solo appena il file è pubblicato; fino ad allora i suoi sensori non sono disponibili. Se trovi il nuovo file sul sito del gestore, puoi aggiungere di nuovo Corrente con quel link.\n\n[Guida: cambiare contratto o tariffa](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_renamed": {
+      "title": "Controlla la tua tariffa: {operator}",
+      "description": "{operator} ha cambiato le sue tariffe e quella che avevi scelto non è più nell'elenco. Finché non scegli di nuovo, Corrente usa la più simile, che potrebbe non essere la tua: il prezzo può essere sbagliato.\n\n{changes}\n\nGuarda il nome sulla bolletta o sul sito del gestore, poi scegli la tua tariffa in Impostazioni → Dispositivi e servizi → Corrente → Configura → Contratto o tariffa. Fatto questo, l'avviso sparisce.\n\n[Guida: cambiare contratto o tariffa](/corrente-guide?topic=change_contract)"
     }
   }
 }
