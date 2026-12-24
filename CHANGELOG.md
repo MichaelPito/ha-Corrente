@@ -2,6 +2,12 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.17] — 2026-12-24
+
+### Fixed
+- Switzerland, new year: when an operator replaces or renames a tariff, Corrente used the closest name without saying so, and the price could be another product's. It now follows by itself only the names in which nothing but the year changed. Otherwise it uses the closest tariff for the same kind of use, with the grid tariff that goes with it, and **Repairs** names both and asks you to check. Compared on the 2026 and 2027 files of 270 operators, for the tariff closest to ElCom's household figure: 232 are followed, 37 get the notice, one 2027 file cannot be calculated (overlapping times). At six operators the grid tariff picked before was 1 to 5.8 Rp./kWh off ElCom's figure; the one picked now matches it.
+- Switzerland: "Contract or tariff" in the options opens on the tariff in use when the chosen one no longer exists.
+
 ## [0.3.16] — 2026-11-11
 
 ### Fixed

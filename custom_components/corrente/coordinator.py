@@ -45,10 +45,14 @@ from .core.switzerland import (
     canton_of,
     federal_addition,
     fee_applies,
+    follow_name,
     metering_per_month,
     missing_fees,
     parse_tariffs,
     regional_names,
+    same_use,
+    successor,
+    suggest_grid,
     suggest_matching,
     tariffs_on,
     yearly_fee_as_monthly,
@@ -96,6 +100,9 @@ class ElcomCheck:
     other_fees_per_kwh: float = 0.0
     grid_monthly_base: float | None = None  # when the file gives the yearly fee as monthly
     metering_monthly: float = 0.0  # CHF without VAT, when the file leaves it out
+    # ElCom's household grid figure, surcharge, year and grid price per kWh, to find the
+    # grid tariff again when the operator renamed it.
+    grid_figures: tuple[float, float, int, float | None] | None = None
 
 
 def select_contract(
@@ -103,17 +110,11 @@ def select_contract(
 ) -> SwissContract:
     """Pick the user's tariffs that are in force on ``day``.
 
-    Operators often rename tariffs from one year to the next ("… 2026" →
-    "… 2027"), so when the stored name is not found the closest name of the
-    same type is used.
+    Operators often rename tariffs from one year to the next. When only the year
+    changed ("… 2026" → "… 2027") the tariff is followed. Otherwise it is a guess, and
+    ``renamed_tariffs`` says so: the closest name for the energy, the grid tariff that
+    goes with it (by name alone "Standart Netznutzung" became "MS Netz Industrie").
     """
-
-    def pick(tariff_type: str, name: str | None) -> Tariff | None:
-        if not name:
-            return None
-        candidates = tariffs_on(tariffs, tariff_type, day)
-        exact = [t for t in candidates if t.name == name]
-        return exact[0] if exact else suggest_matching(name, candidates)
 
     municipality = options.get(CONF_MUNICIPALITY)
     municipality_name = options.get(CONF_MUNICIPALITY_NAME)
@@ -125,14 +126,28 @@ def select_contract(
         here = [
             t
             for t in tariffs_on(tariffs, "regional_fees", day)
-            if t.name == name
-            and fee_applies(t, municipality, municipality_name, canton_of(municipality))
+            if fee_applies(t, municipality, municipality_name, canton_of(municipality))
         ]
-        fee = here[0] if here else pick("regional_fees", name)
+        fees_now = tariffs_on(tariffs, "regional_fees", day)
+        fee = (
+            follow_name(name, here, day.year)
+            or follow_name(name, fees_now, day.year)
+            or suggest_matching(name, here or fees_now)
+        )
         if fee is not None and fee not in fees:  # two old names can lead to one fee
             fees.append(fee)
-    electricity = pick("electricity", options[CONF_ELECTRICITY_TARIFF])
-    grid = pick("grid", options[CONF_GRID_TARIFF])
+    name, energies = options[CONF_ELECTRICITY_TARIFF], tariffs_on(tariffs, "electricity", day)
+    electricity = follow_name(name, energies, day.year) or successor(name, energies)
+    name, grids = options[CONF_GRID_TARIFF], tariffs_on(tariffs, "grid", day)
+    grid = follow_name(name, grids, day.year)
+    if grid is None and electricity is not None:
+        grid = suggest_grid(
+            electricity,
+            same_use(name, grids),
+            municipality,
+            municipality_name,
+            check.grid_figures if check else None,
+        )
     if electricity is None or grid is None:
         raise UnsupportedTariffError(f"no tariff of the operator is in force on {day}")
     if check is not None and check.grid_monthly_base is not None:
@@ -148,6 +163,26 @@ def select_contract(
         other_fees_per_kwh=check.other_fees_per_kwh if check else 0.0,
         metering_monthly=check.metering_monthly if check else 0.0,
     )
+
+
+def renamed_tariffs(
+    tariffs: list[Tariff], contract: SwissContract, options: dict, day: date
+) -> list[tuple[str, str]]:
+    """Chosen tariffs that are gone, each with the one used instead."""
+    chosen = (
+        ("electricity", options[CONF_ELECTRICITY_TARIFF], contract.electricity.name),
+        ("grid", options[CONF_GRID_TARIFF], contract.grid.name),
+    )
+    return [
+        (old, new)
+        for tariff_type, old, new in chosen
+        if follow_name(old, tariffs_on(tariffs, tariff_type, day), day.year) is None
+    ]
+
+
+def renamed_issue_id(entry_id: str) -> str:
+    """The Repairs issue raised while a tariff the user chose is gone."""
+    return f"tariff_renamed_{entry_id}"
 
 
 def no_tariffs_issue_id(entry_id: str) -> str:
@@ -218,6 +253,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             contract = select_contract(tariffs, options, today, check)
         except (ElcomError, UnsupportedTariffError) as err:
             raise UpdateFailed(str(err)) from err
+        self._report_renamed(renamed_tariffs(tariffs, contract, options, today), options)
         if contract.dynamic_tariffs:
             contract = contract.with_dynamic_prices(
                 await self._async_dynamic(session, contract, now)
@@ -228,6 +264,25 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             source_url=self._url,
             federal_checked=check.federal_per_kwh is not None,
             offline_copy=self._offline,
+        )
+
+    def _report_renamed(self, renamed: list[tuple[str, str]], options: dict) -> None:
+        """Say in Repairs which tariff replaced one that is gone, or that all is well."""
+        issue_id = renamed_issue_id(self.config_entry.entry_id)
+        if not renamed:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="tariff_renamed",
+            translation_placeholders={
+                "operator": options.get(CONF_OPERATOR_NAME) or str(options[CONF_OPERATOR_ID]),
+                "changes": "\n".join(f"- {old} → **{new}**" for old, new in renamed),
+            },
         )
 
     async def _async_dynamic(
@@ -292,7 +347,19 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             saved = (await self._check_store.async_load() or {}).get(json.dumps(list(key)))
             return ElcomCheck(**saved) if saved else ElcomCheck()
         federal, other_fees, grid_base, metering = None, 0.0, None, 0.0
-        options_contract = select_contract(tariffs, options, today)  # the user's tariffs
+        figures = next(
+            (
+                (o.grid_h4_rp, o.aidfee_rp, today.year, o.grid_working_rp)
+                for o in operators
+                if o.operator_id == options[CONF_OPERATOR_ID]
+                and o.grid_h4_rp is not None
+                and o.aidfee_rp is not None
+            ),
+            None,
+        )
+        options_contract = select_contract(  # the user's tariffs
+            tariffs, options, today, ElcomCheck(grid_figures=figures)
+        )
         for operator in operators:
             if operator.operator_id != options[CONF_OPERATOR_ID]:
                 continue
@@ -329,7 +396,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
                     today.year,
                 )
             break
-        self._checks[key] = ElcomCheck(federal, other_fees, grid_base, metering)
+        self._checks[key] = ElcomCheck(federal, other_fees, grid_base, metering, figures)
         saved = await self._check_store.async_load() or {}
         saved[json.dumps(list(key))] = asdict(self._checks[key])
         await self._check_store.async_save(saved)

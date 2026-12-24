@@ -330,6 +330,10 @@
     "no_tariffs_in_force": {
       "title": "No tariffs in force: {operator}",
       "description": "Corrente cannot find prices in force today ({date}) for {operator}: the tariff file cannot be read or has no prices for today. This usually happens at the start of a year, when the operator has not published the new year's file yet or ElCom still links last year's.\n\nCorrente keeps checking and starts again by itself once the file is published; until then its sensors are unavailable. If you find the new file on the operator's website, you can add Corrente again with that link.\n\n[Guide: change contract or tariff](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_renamed": {
+      "title": "Check your tariff: {operator}",
+      "description": "{operator} changed its tariffs, and what you chose is no longer in its list. Until you choose again, Corrente uses the closest one, which may not be yours, so the price may be wrong:\n\n{changes}\n\nCheck the name on your bill or on the operator's website, then choose your tariff in Settings → Devices & services → Corrente → Configure → Contract or tariff. This notice goes away once you have.\n\n[Guide: change contract or tariff](/corrente-guide?topic=change_contract)"
     }
   }
 }

@@ -330,6 +330,10 @@
     "no_tariffs_in_force": {
       "title": "Aucun tarif en vigueur : {operator}",
       "description": "Corrente ne trouve aucun prix en vigueur aujourd'hui ({date}) pour {operator} : le fichier des tarifs est illisible ou n'a pas de prix pour aujourd'hui. Cela arrive surtout en début d'année, quand le gestionnaire n'a pas encore publié le fichier de la nouvelle année ou qu'ElCom renvoie encore à celui de l'année précédente.\n\nCorrente continue de vérifier et reprend tout seul dès que le fichier est publié ; d'ici là, ses capteurs sont indisponibles. Si vous trouvez le nouveau fichier sur le site du gestionnaire, vous pouvez ajouter à nouveau Corrente avec ce lien.\n\n[Guide : changer de contrat ou de tarif](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_renamed": {
+      "title": "Vérifiez votre tarif : {operator}",
+      "description": "{operator} a changé ses tarifs, et celui que vous aviez choisi n'est plus dans la liste. En attendant votre choix, Corrente utilise le plus proche, qui n'est peut-être pas le vôtre : le prix peut être faux.\n\n{changes}\n\nVérifiez le nom sur votre facture ou sur le site du gestionnaire, puis choisissez votre tarif dans Paramètres → Appareils et services → Corrente → Configurer → Contrat ou tarif. L'avis disparaît ensuite.\n\n[Guide : changer de contrat ou de tarif](/corrente-guide?topic=change_contract)"
     }
   }
 }

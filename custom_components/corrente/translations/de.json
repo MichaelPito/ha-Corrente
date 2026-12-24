@@ -330,6 +330,10 @@
     "no_tariffs_in_force": {
       "title": "Keine gültigen Tarife: {operator}",
       "description": "Corrente findet für heute ({date}) keine gültigen Preise von {operator}: Die Tarifdatei ist nicht lesbar oder enthält keine Preise für heute. Das kommt meist zu Jahresbeginn vor, wenn der Netzbetreiber die Datei für das neue Jahr noch nicht veröffentlicht hat oder ElCom noch auf die des Vorjahres verweist.\n\nCorrente prüft regelmässig weiter und läuft von selbst wieder, sobald die Datei veröffentlicht ist; bis dahin sind die Sensoren nicht verfügbar. Wenn du die neue Datei auf der Website des Netzbetreibers findest, kannst du Corrente mit diesem Link neu hinzufügen.\n\n[Anleitung: Vertrag oder Tarif ändern](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_renamed": {
+      "title": "Tarif prüfen: {operator}",
+      "description": "{operator} hat die Tarife geändert, und dein gewählter Tarif steht nicht mehr in der Liste. Bis du neu wählst, verwendet Corrente den ähnlichsten. Das ist vielleicht nicht deiner, der Preis kann also falsch sein:\n\n{changes}\n\nSieh auf der Rechnung oder auf der Website des Netzbetreibers nach, wie dein Tarif heisst, und wähle ihn unter Einstellungen → Geräte & Dienste → Corrente → Konfigurieren → Vertrag oder Tarif. Danach verschwindet dieser Hinweis.\n\n[Anleitung: Vertrag oder Tarif ändern](/corrente-guide?topic=change_contract)"
     }
   }
 }

@@ -1105,6 +1105,64 @@ def suggest_grid(
     return max(grids, key=score, default=None)
 
 
+def _product_name(name: str, year: int) -> str:
+    """A tariff's name without the year and the marks that change with it."""
+    text = re.sub(r"\s*\(\d\)\s*$", "", name.casefold())  # Arosa: "ae basis" -> "ae basis (1)"
+    # Any year in full, with the month if given ("01.2027-03.2027"); in two digits only
+    # the years Corrente has seen ("IPN-26"), and not next to a letter.
+    text = re.sub(r"(?<!\d)(?:\d\d\.)?20\d\d(?!\d)", "", text)
+    short = "|".join(f"{y % 100:02d}" for y in range(2025, year + 1))
+    text = re.sub(rf"(?<![\d.,])(?:{short})(?![\da-z])(?!\s*(?:a|kw|kva|mwh)\b)", "", text)
+    # "<", ">" and "+" tell tariffs apart ("NE7 < 50'000 kWh", "Nature+").
+    return re.sub(r"[^\w<>≤≥+]+|_+", "", text)
+
+
+def same_product(old: str, new: str, year: int) -> bool:
+    """Whether two names are one tariff in two years ("IPN-26" and "IPN-27")."""
+    return old == new or _product_name(old, year) == _product_name(new, year)
+
+
+def follow_name(name: str, candidates: Sequence[Tariff], year: int) -> Tariff | None:
+    """The tariff called ``name`` last year: same name, or only the year changed."""
+    exact = [t for t in candidates if t.name == name]
+    if exact:
+        return exact[0]
+    same = [t for t in candidates if same_product(name, t.name, year)]
+    return same[0] if len({t.name for t in same}) == 1 else None
+
+
+_LARGE_CUSTOMER = re.compile(
+    r"\bms\b|\bmt\b|mittelspannung|moyenne tension|media tensione|trafo|industri"
+    r"|gross|grandi|grands",
+    re.IGNORECASE,
+)
+
+
+def usable(tariff: Tariff) -> bool:
+    """Whether Corrente can compute this tariff's prices."""
+    try:
+        tariff.check_supported()
+    except UnsupportedTariffError:
+        return False
+    return bool(tariff.energy) or tariff.is_dynamic
+
+
+def same_use(name: str, candidates: Sequence[Tariff]) -> list[Tariff]:
+    """The usable tariffs for the same kind of use as ``name``: building sites, medium
+    voltage and industry, or the rest. All of them when none is."""
+    pool = [t for t in candidates if usable(t)] or list(candidates)
+    for kind in (_BUILDING_SITE, _LARGE_CUSTOMER):
+        alike = [t for t in pool if bool(kind.search(t.name)) == bool(kind.search(name))]
+        pool = alike or pool
+    return pool
+
+
+def successor(name: str, candidates: Sequence[Tariff]) -> Tariff | None:
+    """The best guess for a tariff that is gone: the closest name among tariffs for the
+    same kind of use. Only a guess: Repairs asks the user to check it."""
+    return suggest_matching(name, same_use(name, candidates))
+
+
 def suggest_regional_fees(
     electricity: Tariff,
     regionals: Sequence[Tariff],

@@ -791,6 +791,9 @@ class CorrenteOptionsFlow(OptionsFlow):
         current = {**self.config_entry.data, **self.config_entry.options}
         names = _electricity_names(tariffs, today)
         default = current.get(CONF_ELECTRICITY_TARIFF)
+        swiss = self.config_entry.runtime_data.switzerland
+        if default not in names and swiss is not None:  # renamed: the one used meanwhile
+            default = swiss.data.contract.electricity.name
         return self.async_show_form(
             step_id="ch_tariff",
             data_schema=_select(
