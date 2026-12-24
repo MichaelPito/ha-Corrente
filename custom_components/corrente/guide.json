@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.17",
+ "version": "0.3.18",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1223,6 +1223,28 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.18",
+   "date": "2026-12-24",
+   "items": {
+    "en": [
+     "Tested on Home Assistant 2026.12.",
+     "Corrente now passes HACS's full repository check, the step before joining the community catalog (Marketplace and HACS)."
+    ],
+    "it": [
+     "Provato su Home Assistant 2026.12.",
+     "Corrente ora supera il controllo completo di HACS, il passo prima di entrare nel catalogo della community (Marketplace e HACS)."
+    ],
+    "de": [
+     "Getestet mit Home Assistant 2026.12.",
+     "Corrente besteht jetzt die vollständige HACS-Prüfung, den Schritt vor der Aufnahme in den Community-Katalog (Marketplace und HACS)."
+    ],
+    "fr": [
+     "Testé avec Home Assistant 2026.12.",
+     "Corrente passe désormais le contrôle complet de HACS, l'étape avant l'entrée dans le catalogue de la communauté (Marketplace et HACS)."
+    ]
+   }
+  },
   {
    "version": "0.3.17",
    "date": "2026-12-24",
