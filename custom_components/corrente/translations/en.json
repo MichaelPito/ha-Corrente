@@ -334,6 +334,10 @@
     "tariff_renamed": {
       "title": "Check your tariff: {operator}",
       "description": "{operator} changed its tariffs, and what you chose is no longer in its list. Until you choose again, Corrente uses the closest one, which may not be yours, so the price may be wrong:\n\n{changes}\n\nCheck the name on your bill or on the operator's website, then choose your tariff in Settings → Devices & services → Corrente → Configure → Contract or tariff. This notice goes away once you have.\n\n[Guide: change contract or tariff](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_unsupported": {
+      "title": "Tariff cannot be calculated: {operator}",
+      "description": "The tariff file {operator} publishes for the current period has prices Corrente cannot read for your tariff, for example two prices for the same hours:\n\n- Energy: {electricity}\n- Grid: {grid}\n\nRather than show a price that may be wrong, Corrente leaves its sensors unavailable. It keeps checking and starts again by itself when the operator corrects the file. If you have another tariff, choose it in Settings → Devices & services → Corrente → Configure → Contract or tariff. You can also [tell us]({issues_url}).\n\n[Guide: change contract or tariff](/corrente-guide?topic=change_contract)"
     }
   }
 }

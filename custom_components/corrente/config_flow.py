@@ -60,6 +60,7 @@ from .const import (
     DONATE_URL,
     ISSUES_URL,
 )
+from .coordinator import async_saved_tariffs
 from .core.contract import ItalyContractType
 from .core.dynamic import DynamicTariffError, NotAnApiError, async_fetch_prices
 from .core.elcom import (
@@ -773,15 +774,22 @@ class CorrenteOptionsFlow(OptionsFlow):
             )
         return self._place
 
-    def _swiss_tariffs(self) -> list[Tariff]:
-        coordinator = self.config_entry.runtime_data.switzerland
-        return coordinator.data.tariffs if coordinator and coordinator.data else []
+    async def _swiss_tariffs(self) -> list[Tariff]:
+        """The operator's tariffs in force; from the saved file while Corrente is not
+        running or still holds last year's (a new tariff that cannot be calculated)."""
+        today = dt_util.now(SWISS_TZ).date()
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        coordinator = runtime.switzerland if runtime else None
+        tariffs = coordinator.data.tariffs if coordinator and coordinator.data else []
+        if not _electricity_names(tariffs, today):
+            tariffs = await async_saved_tariffs(self.hass, self.config_entry.entry_id)
+        return tariffs if _electricity_names(tariffs, today) else []
 
     async def async_step_ch_tariff(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Choose another energy tariff of the same operator."""
-        tariffs = self._swiss_tariffs()
+        tariffs = await self._swiss_tariffs()
         if not tariffs:
             return self.async_abort(reason="tariffs_unavailable")
         if user_input is not None:
@@ -791,9 +799,10 @@ class CorrenteOptionsFlow(OptionsFlow):
         current = {**self.config_entry.data, **self.config_entry.options}
         names = _electricity_names(tariffs, today)
         default = current.get(CONF_ELECTRICITY_TARIFF)
-        swiss = self.config_entry.runtime_data.switzerland
-        if default not in names and swiss is not None:  # renamed: the one used meanwhile
-            default = swiss.data.contract.electricity.name
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        if default not in names and runtime and runtime.switzerland:
+            # Renamed: the one used meanwhile.
+            default = runtime.switzerland.data.contract.electricity.name
         return self.async_show_form(
             step_id="ch_tariff",
             data_schema=_select(
@@ -807,7 +816,7 @@ class CorrenteOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Confirm the grid tariff and regional fees."""
         assert self._electricity is not None
-        tariffs = self._swiss_tariffs()
+        tariffs = await self._swiss_tariffs()
         today = dt_util.now(SWISS_TZ).date()
         municipality = self.config_entry.data[CONF_MUNICIPALITY]
         errors: dict[str, str] = {}

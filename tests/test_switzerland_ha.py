@@ -351,6 +351,50 @@ async def test_tariff_gone_in_the_new_year_asks_the_user(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
+async def test_tariff_that_cannot_be_calculated(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """The file has two prices for the same hours (Merenschwand 2027): Repairs says why there
+    are no prices, and the options offer the other tariffs although nothing is running."""
+    freezer.move_to(WEDNESDAY_10AM)
+    document = json.loads((FIXTURES / "ail-2027.json").read_text("utf-8"))
+    broken = AIL_DAY_NIGHT["electricity_tariff"]
+    for tariff in document["tariffs"]:
+        if tariff["tariffName"] == broken:
+            windows = tariff["prices"]["energy"]
+            windows.extend([{**window, "price": window["price"] + 0.05} for window in windows])
+    aioclient_mock.post(
+        LINDAS_ENDPOINT, text=(FIXTURES / "lindas-lugano-2027.json").read_text("utf-8")
+    )
+    aioclient_mock.get(AIL_URL, text=json.dumps(document))
+    entry = MockConfigEntry(domain=DOMAIN, data=AIL_DAY_NIGHT)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    issue_id = f"tariff_unsupported_{entry.entry_id}"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_placeholders["electricity"] == broken
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "contract"}
+    )
+    assert result["step_id"] == "ch_tariff"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"electricity_tariff": "Casa & PMI 24h-electricity"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], _suggestions(result)
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
 async def test_removing_the_entry_removes_the_tariff_notice(
     hass: HomeAssistant, mock_ch: AiohttpClientMocker, freezer: FrozenDateTimeFactory
 ) -> None:

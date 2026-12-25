@@ -334,6 +334,10 @@
     "tariff_renamed": {
       "title": "Vérifiez votre tarif : {operator}",
       "description": "{operator} a changé ses tarifs, et celui que vous aviez choisi n'est plus dans la liste. En attendant votre choix, Corrente utilise le plus proche, qui n'est peut-être pas le vôtre : le prix peut être faux.\n\n{changes}\n\nVérifiez le nom sur votre facture ou sur le site du gestionnaire, puis choisissez votre tarif dans Paramètres → Appareils et services → Corrente → Configurer → Contrat ou tarif. L'avis disparaît ensuite.\n\n[Guide : changer de contrat ou de tarif](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_unsupported": {
+      "title": "Tarif impossible à calculer : {operator}",
+      "description": "Le fichier de tarifs que {operator} publie pour la période actuelle contient, pour votre tarif, des prix que Corrente ne peut pas lire, par exemple deux prix pour les mêmes heures :\n\n- Énergie : {electricity}\n- Réseau : {grid}\n\nPlutôt que d'afficher un prix peut-être faux, Corrente laisse ses capteurs indisponibles. Il continue de vérifier et reprend tout seul dès que le gestionnaire corrige le fichier. Si vous avez un autre tarif, choisissez-le dans Paramètres → Appareils et services → Corrente → Configurer → Contrat ou tarif. Vous pouvez aussi [nous écrire]({issues_url}).\n\n[Guide : changer de contrat ou de tarif](/corrente-guide?topic=change_contract)"
     }
   }
 }

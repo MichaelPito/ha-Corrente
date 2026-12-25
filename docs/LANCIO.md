@@ -23,7 +23,7 @@
 
 ### Ordine del giorno del lancio (17 novembre)
 1. **Owner**, Claude in Chrome: prompt **A** (descrizione e topic) di `docs/LANCIO-PROMPT.md`; incolla il resoconto in chat. (La repo è già pubblica: il prompt B non serve.)
-2. **Claude**: merge in `main` del ramo pronto `claude/launch-0.3.18` (contiene `claude/launch-hacs-strict`, che toglie `ignore` dal controllo HACS, e la versione 0.3.18 con changelog e novità nella guida; aggiornare la data del giorno in `CHANGELOG.md` e `guide.json`); test e ruff in locale.
+2. **Claude**: merge in `main` del ramo pronto `claude/launch-0.3.18` (contiene `claude/launch-hacs-strict`, che toglie `ignore` dal controllo HACS, e la versione di lancio, da rinumerare quel giorno: la 0.3.18 è uscita il 25 dicembre con changelog e novità nella guida; aggiornare la data del giorno in `CHANGELOG.md` e `guide.json`); test e ruff in locale.
 3. **Claude**: lancia a mano i controlli di GitHub su `main` (Tests e Validate: è il momento previsto dalla decisione dell'11 novembre) e aspetta che siano verdi, controllo HACS compreso; poi `release.yml`.
 4. **Owner**, Claude in Chrome: prompt **C** (richiesta al catalogo), poi **D** un post alla volta.
 5. **Claude**: README, guida italiana e link del modulo ricontrollati sulla repo pubblica; risposte alle prime richieste.

@@ -862,6 +862,53 @@ def test_part_of_a_day_inside_the_whole_day_wins() -> None:
     assert price_of_windows(tariff.energy, zurich(2027, 3, saturday, 15, 0))[0] == 0.0548
 
 
+_WINTER = ["Jan", "Feb", "Mar", "Oct", "Nov", "Dec"]
+_SUMMER = ["Apr", "May", "Jun", "Jul", "Aug", "Sep"]
+
+
+def test_the_season_wins_over_more_months() -> None:
+    """Goldach 2027 writes its summer nights March-September: March is winter."""
+    tariff = _one_tariff(
+        [
+            {"months": _WINTER, "from": "07:00", "to": "00:00", "price": 0.149},
+            {"months": _SUMMER, "from": "07:00", "to": "00:00", "price": 0.095},
+            {"months": _WINTER, "from": "00:00", "to": "07:00", "price": 0.121},
+            {"months": ["Mar", *_SUMMER], "from": "00:00", "to": "07:00", "price": 0.084},
+        ]
+    )
+    tariff.check_supported()
+    assert price_of_windows(tariff.energy, zurich(2027, 3, 10, 3, 0)) == (0.121, False)
+    assert price_of_windows(tariff.energy, zurich(2027, 4, 14, 3, 0)) == (0.084, False)
+
+
+def _night_twice(winter_day: float) -> Tariff:
+    """Valais: 00:00-06:00 for the whole year, at the winter and at the summer price."""
+    return _one_tariff(
+        [
+            {"months": _WINTER, "from": "06:00", "to": "22:00", "price": winter_day},
+            {"months": _WINTER, "from": "22:00", "to": "23:59", "price": 0.097},
+            {"months": _SUMMER, "from": "06:00", "to": "22:00", "price": 0.072},
+            {"months": _SUMMER, "from": "22:00", "to": "23:59", "price": 0.072},
+            {"weekdays": _EVERY_DAY, "from": "00:00", "to": "06:00", "price": 0.097},
+            {"weekdays": _EVERY_DAY, "from": "00:00", "to": "06:00", "price": 0.072},
+        ]
+    )
+
+
+def test_hours_written_twice_take_the_price_of_the_season() -> None:
+    """Unterbäch 2027, "kleiner 40A Energie DT"."""
+    tariff = _night_twice(0.1125)
+    tariff.check_supported()
+    assert price_of_windows(tariff.energy, zurich(2027, 1, 13, 3, 0)) == (0.097, False)
+    assert price_of_windows(tariff.energy, zurich(2027, 7, 14, 3, 0)) == (0.072, False)
+
+
+def test_hours_written_twice_with_a_decimal_slip_stay_unsupported() -> None:
+    """Saas-Balen 2027, "NS > 40A LT": 1.13 Rp. by day, 9.5 by night."""
+    with pytest.raises(UnsupportedTariffError, match="overlapping"):
+        _night_twice(0.0113).check_supported()
+
+
 def test_overlapping_prices_without_months_are_unsupported() -> None:
     """Merenschwand 2027 left out the months of its winter and summer prices: the same
     hours have two prices. The tariff is not offered rather than failing later."""

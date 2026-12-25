@@ -594,3 +594,9 @@ solo utenti che le condividono, quindi sono una stima per difetto) e con le stel
   - ⚠️ gestore ElCom 262: nel file 2027 la tariffa «H_GL (E)» ha orari sovrapposti e non si può calcolare; da ricontrollare a gennaio;
   - la versione di lancio diventa **0.3.18**, sul ramo `claude/launch-0.3.18` (il ramo `claude/launch-0.3.17` è superato);
   - **Prossimi pezzi:** resoconto del test a casa → correzioni; prompt A (owner) → merge di `claude/launch-0.3.18`, controlli GitHub a mano, rilascio → prompt C e D; primi giorni di gennaio: AEM, Horgen, Winterthur, AGE e il gestore 262, avvisi in Riparazioni; poi BKW e voci federali nei prezzi dinamici 2027 di Primeo.
+- **25 dicembre 2026 — file svizzeri con due prezzi per le stesse ore (0.3.18):**
+  - ✅ 23 tariffe in più calcolabili nei file 2026 e 2027 (doppie tariffe vallesane, «Flex» di Bubikon, Villmergen, Goldach); le altre 6892 invariate, confrontate prima e dopo;
+  - ✅ se la tariffa non si può calcolare per un errore nel file del gestore, avviso in **Riparazioni**, e dalle opzioni si può scegliere un'altra tariffa anche con Corrente fermo (prima la finestra dava errore);
+  - Merenschwand (gestore ElCom 262): nessun listino ufficiale 2027 trovato sul web, resta non calcolabile; da ricontrollare a gennaio;
+  - il ramo di lancio resta `claude/launch-0.3.18`: il numero di versione si mette il giorno del lancio (la 0.3.18 è uscita oggi);
+  - **Prossimi pezzi:** resoconto del test a casa → correzioni; prompt A (owner) → ramo di lancio aggiornato, rinumerato e unito, controlli GitHub a mano, rilascio → prompt C e D; primi giorni di gennaio: AEM, Horgen, Winterthur, AGE e Merenschwand, avvisi in Riparazioni; poi BKW e voci federali nei prezzi dinamici 2027 di Primeo.

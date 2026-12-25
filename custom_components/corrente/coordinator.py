@@ -27,6 +27,7 @@ from .const import (
     CONF_REGIONAL_TARIFF,
     CONF_TARIFF_URL,
     DOMAIN,
+    ISSUES_URL,
 )
 from .core.dynamic import DynamicTariffError, async_fetch_prices
 from .core.elcom import (
@@ -185,6 +186,17 @@ def renamed_issue_id(entry_id: str) -> str:
     return f"tariff_renamed_{entry_id}"
 
 
+def unsupported_issue_id(entry_id: str) -> str:
+    """The Repairs issue raised while the user's tariff cannot be calculated."""
+    return f"tariff_unsupported_{entry_id}"
+
+
+async def async_saved_tariffs(hass: HomeAssistant, entry_id: str) -> list[Tariff]:
+    """The tariffs of the last file read, also while the entry is not running."""
+    saved = await tariff_file_store(hass, entry_id).async_load()
+    return parse_tariffs(saved["document"]) if saved else []
+
+
 def no_tariffs_issue_id(entry_id: str) -> str:
     """The Repairs issue raised while the operator has no tariffs in force."""
     return f"no_tariffs_in_force_{entry_id}"
@@ -251,8 +263,12 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             tariffs = self._file[0]
             check = await self._async_elcom_check(session, options, today, tariffs)
             contract = select_contract(tariffs, options, today, check)
-        except (ElcomError, UnsupportedTariffError) as err:
+        except ElcomError as err:
             raise UpdateFailed(str(err)) from err
+        except UnsupportedTariffError as err:
+            self._report_unsupported(options)
+            raise UpdateFailed(str(err)) from err
+        ir.async_delete_issue(self.hass, DOMAIN, unsupported_issue_id(self.config_entry.entry_id))
         self._report_renamed(renamed_tariffs(tariffs, contract, options, today), options)
         if contract.dynamic_tariffs:
             contract = contract.with_dynamic_prices(
@@ -264,6 +280,24 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             source_url=self._url,
             federal_checked=check.federal_per_kwh is not None,
             offline_copy=self._offline,
+        )
+
+    def _report_unsupported(self, options: dict) -> None:
+        """Say in Repairs that the user's tariff cannot be calculated: a mistake in the new
+        year's file (Merenschwand 2027: two prices at the same hours, without months)."""
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            unsupported_issue_id(self.config_entry.entry_id),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="tariff_unsupported",
+            translation_placeholders={
+                "operator": options.get(CONF_OPERATOR_NAME) or str(options[CONF_OPERATOR_ID]),
+                "electricity": options[CONF_ELECTRICITY_TARIFF],
+                "grid": options[CONF_GRID_TARIFF],
+                "issues_url": ISSUES_URL,
+            },
         )
 
     def _report_renamed(self, renamed: list[tuple[str, str]], options: dict) -> None:

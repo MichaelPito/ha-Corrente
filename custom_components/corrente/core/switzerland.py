@@ -679,25 +679,52 @@ def price_of_windows(windows: Sequence[PriceWindow], local: datetime) -> tuple[f
         return whole_day, False
     matching = [w for w in timed if w.covers(local)]
     if len(matching) > 1:
-        matching = _narrowest(matching)
+        matching = _narrowest(matching, timed, local)
     if matching:
         return whole_day + matching[0].price, False
     return whole_day + min(w.price for w in timed), True
 
 
-def _narrowest(matching: list[PriceWindow]) -> list[PriceWindow]:
+def _month_count(window: PriceWindow) -> int:
+    return 12 if window.months is None else len(window.months)
+
+
+def _narrowest(
+    matching: list[PriceWindow], timed: Sequence[PriceWindow], local: datetime
+) -> list[PriceWindow]:
     """The one window that applies when several timed windows cover the same moment.
 
     Same price: no conflict (Diessenhofen gives Saturday as a whole day and as
     07:00-13:00, at one price). A window for part of a day inside a whole day wins:
     Dietlikon's grid is 7.22 Rp. on Saturday 07:00-13:00 and 5.48 the rest of Saturday,
-    written as the whole of Saturday. Anything else cannot be priced.
+    written as the whole of Saturday. A season wins over more months: Goldach's summer
+    nights are written March-September, its winter October-March; Villmergen gives months
+    to the winter only. The same hours written twice for the whole year take the price
+    that the season has at its other hours (Unterbäch: 00:00-06:00 at the winter and at
+    the summer night price). Anything else cannot be priced.
     """
     if len({w.price for w in matching}) == 1:
         return matching[:1]
     parts = [w for w in matching if not w.all_day]
     if len(parts) == 1:
         return parts
+    fewest = min(_month_count(w) for w in matching)
+    season = [w for w in matching if _month_count(w) == fewest]
+    if len({w.price for w in season}) == 1:
+        return season[:1]
+    if len({(w.start, w.end, w.months, w.weekdays) for w in matching}) == 1:
+        others = {
+            w.price
+            for w in timed
+            if _month_count(w) < 12
+            and local.month in (w.months or ())
+            and (w.weekdays is None or local.weekday() in w.weekdays)
+        }
+        same = [w for w in matching if w.price in others]
+        # Saas-Balen's file also has a decimal slip in such a tariff (1.13 Rp. by day, 9.5 by
+        # night): not a price to build on.
+        if len(same) == 1 and max(others) < 5 * min(others):
+            return same
     raise UnsupportedTariffError("overlapping time windows")
 
 
