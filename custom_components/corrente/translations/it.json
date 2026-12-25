@@ -334,6 +334,10 @@
     "tariff_renamed": {
       "title": "Controlla la tua tariffa: {operator}",
       "description": "{operator} ha cambiato le sue tariffe e quella che avevi scelto non è più nell'elenco. Finché non scegli di nuovo, Corrente usa la più simile, che potrebbe non essere la tua: il prezzo può essere sbagliato.\n\n{changes}\n\nGuarda il nome sulla bolletta o sul sito del gestore, poi scegli la tua tariffa in Impostazioni → Dispositivi e servizi → Corrente → Configura → Contratto o tariffa. Fatto questo, l'avviso sparisce.\n\n[Guida: cambiare contratto o tariffa](/corrente-guide?topic=change_contract)"
+    },
+    "tariff_unsupported": {
+      "title": "Tariffa non calcolabile: {operator}",
+      "description": "Il file delle tariffe che {operator} pubblica per il periodo attuale ha prezzi che Corrente non riesce a leggere per la tua tariffa, per esempio due prezzi per le stesse ore:\n\n- Energia: {electricity}\n- Rete: {grid}\n\nPiuttosto che mostrare un prezzo forse sbagliato, Corrente lascia i suoi sensori non disponibili. Continua a controllare e riparte da solo quando il gestore corregge il file. Se hai un'altra tariffa, sceglila in Impostazioni → Dispositivi e servizi → Corrente → Configura → Contratto o tariffa. Puoi anche [scriverci]({issues_url}).\n\n[Guida: cambiare contratto o tariffa](/corrente-guide?topic=change_contract)"
     }
   }
 }

@@ -2,6 +2,13 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.18] — 2026-12-25
+
+### Fixed
+- Switzerland: more tariffs can be calculated although the operator's file gives two prices for the same hours. A price for some months now wins over one for more months (a month written in both seasons, or months given for the winter only), and night hours written twice for the whole year take the price the season has at its other hours. In the 2026 and 2027 files this adds 23 tariffs, among them the household double tariffs of Unterbäch, Saas-Balen, EVN Nikolai and EVWR (Valais) and Bubikon's "Flex"; the other 6892 tariffs keep exactly the same prices.
+- Switzerland: when the new year's file has prices for your tariff that cannot be calculated (Merenschwand 2027 gives its winter and summer prices without the months), **Repairs** now explains why the sensors are unavailable.
+- Switzerland: "Contract or tariff" in the options also works while Corrente has no prices, from the last file read, so another tariff can be chosen.
+
 ## [0.3.17] — 2026-12-24
 
 ### Fixed

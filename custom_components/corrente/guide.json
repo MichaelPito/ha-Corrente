@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.17",
+ "version": "0.3.18",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1223,6 +1223,28 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.18",
+   "date": "2026-12-25",
+   "items": {
+    "en": [
+     "Switzerland: more tariffs can be calculated, among them double tariffs in Valais and Bubikon's \"Flex\".",
+     "If your operator's file has prices that cannot be calculated, Repairs explains it and you can choose another tariff."
+    ],
+    "it": [
+     "Svizzera: più tariffe calcolabili, tra cui le doppie tariffe di alcuni gestori vallesani e la «Flex» di Bubikon.",
+     "Se il file del gestore ha prezzi che non si possono calcolare, Riparazioni lo spiega e puoi scegliere un'altra tariffa."
+    ],
+    "de": [
+     "Schweiz: mehr Tarife sind berechenbar, darunter Doppeltarife im Wallis und «Flex» von Bubikon.",
+     "Enthält die Datei des Netzbetreibers Preise, die sich nicht berechnen lassen, erklärt es Reparaturen, und du kannst einen anderen Tarif wählen."
+    ],
+    "fr": [
+     "Suisse : davantage de tarifs calculables, dont des doubles tarifs en Valais et le « Flex » de Bubikon.",
+     "Si le fichier de votre gestionnaire contient des prix impossibles à calculer, Réparations l'explique et vous pouvez choisir un autre tarif."
+    ]
+   }
+  },
   {
    "version": "0.3.17",
    "date": "2026-12-24",
