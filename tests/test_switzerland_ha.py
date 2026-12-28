@@ -267,6 +267,53 @@ async def test_new_year_follows_the_new_file(
     assert entry.runtime_data.switzerland.data.source_url == url_2028
 
 
+async def test_new_year_is_read_ahead(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """On 31 December tomorrow's hours already have the new year's prices, and at midnight
+    they apply at once, even if the operator's site and ElCom do not answer."""
+    freezer.move_to(datetime(2027, 12, 31, 10, 0, tzinfo=SWISS_TZ))
+    url_2028 = "https://example.ch/tariffs_2028"
+    document = json.loads((FIXTURES / "ail-2027.json").read_text("utf-8"))
+    for tariff in document["tariffs"]:
+        tariff["startDate"], tariff["endDate"] = "2028-01-01", "2028-12-31"
+        if tariff["tariffName"] == AIL_DAY_NIGHT["electricity_tariff"]:
+            for window in tariff["prices"]["energy"]:
+                window["price"] += 0.1
+    lindas = (FIXTURES / "lindas-lugano-2027.json").read_text("utf-8")
+    aioclient_mock.get(AIL_URL, content=(FIXTURES / "ail-2027.json").read_bytes())
+    aioclient_mock.post(LINDAS_ENDPOINT, text=lindas.replace(AIL_URL, url_2028))
+    aioclient_mock.get(url_2028, text=json.dumps(document))
+    entry = MockConfigEntry(domain=DOMAIN, data=AIL_DAY_NIGHT)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.switzerland
+    assert coordinator.data.source_url == AIL_URL
+    contract = coordinator.data.contract
+    before = contract.price_at(datetime(2027, 12, 31, 12, 0, tzinfo=SWISS_TZ))[0]
+    after = contract.price_at(datetime(2028, 1, 3, 12, 0, tzinfo=SWISS_TZ))[0]
+    assert after == pytest.approx(before + 0.1 * (1 + SWISS_VAT), abs=0.001)
+    # High and low are told apart within the year, not against next year's prices.
+    assert contract.period_at(datetime(2027, 12, 31, 12, 0, tzinfo=SWISS_TZ)) == "high"
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(AIL_URL, status=503)
+    aioclient_mock.get(url_2028, status=503)
+    aioclient_mock.post(LINDAS_ENDPOINT, status=503)
+    midnight = datetime(2028, 1, 1, 0, 1, tzinfo=SWISS_TZ)
+    freezer.move_to(midnight)
+    async_fire_time_changed(hass, midnight)
+    await hass.async_block_till_done()
+    price = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_price")
+    assert float(hass.states.get(price).state) == pytest.approx(contract.price_at(midnight)[0])
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert coordinator.last_update_success
+    assert coordinator.data.source_url == url_2028
+    assert coordinator.data.contract.price_at(midnight) == contract.price_at(midnight)
+
+
 async def test_new_year_without_new_file_raises_a_repair(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
 ) -> None:

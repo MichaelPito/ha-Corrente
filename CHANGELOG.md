@@ -2,6 +2,17 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.19] — 2026-12-28
+
+### Fixed
+- Switzerland, new year: Corrente now reads the operator's next tariffs up to eight days before they start. On 31 December the hours after midnight already show the new year's prices (price list, best time to start, card); before, they showed the old ones.
+- Switzerland, new year: the new prices apply at midnight sharp, also when the operator's site or ElCom does not answer. Before, the old price stayed until the next refresh, up to half an hour.
+
+### Changed
+- Switzerland: "next price" and "next price change" announce the new year's price in the last week of the year, also for single-price tariffs, which had no next change until now.
+
+Checked on a real Home Assistant 2026.12.3 with its clock set to the night of 31 December, with the files of Lugano, Buochs, Obersiggenthal, Unterbäch and Massagno.
+
 ## [0.3.18] — 2026-12-25
 
 ### Fixed

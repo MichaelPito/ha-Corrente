@@ -68,6 +68,9 @@ _LOGGER = logging.getLogger(__name__)
 FILE_MAX_AGE = timedelta(hours=12)
 UPDATE_INTERVAL = timedelta(minutes=30)
 _TOMORROW_FROM = time(12, 0)
+# How long before the user's tariffs end the next ones are looked up: as far as the
+# "next price change" sensor looks ahead.
+NEXT_TARIFFS_AHEAD = timedelta(days=8)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +84,17 @@ class SwissTariffData:
     federal_checked: bool = False
     # True while the operator's file cannot be downloaded and the last copy is used.
     offline_copy: bool = False
+
+
+@dataclass(slots=True)
+class NextTariffs:
+    """The tariffs that follow the current ones, read before they start."""
+
+    day: date  # the first day they are in force
+    checked: datetime
+    url: str | None = None  # None: not found yet
+    document: dict | None = None
+    tariffs: list[Tariff] | None = None
 
 
 def tariff_file_store(hass: HomeAssistant, entry_id: str) -> Store[dict]:
@@ -224,6 +238,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         self._store = tariff_file_store(hass, entry.entry_id)
         self._check_store = elcom_check_store(hass, entry.entry_id)
         self._offline = False
+        self._next: NextTariffs | None = None
         self._dynamic: dict[tuple[str, str], list[Segment]] = {}
         self._dynamic_attempt: dict[tuple[str, str], datetime] = {}
         # A stable minute per installation, 0-59, so not everyone calls at once.
@@ -234,6 +249,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         now = dt_util.utcnow()
         today = now.astimezone(SWISS_TZ).date()
         session = async_get_clientsession(self.hass)
+        self._start_next(now, today)
         try:
             if self._file is None or now - self._file[1] >= FILE_MAX_AGE or self._file[2] != today:
                 fetched = now
@@ -270,6 +286,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             raise UpdateFailed(str(err)) from err
         ir.async_delete_issue(self.hass, DOMAIN, unsupported_issue_id(self.config_entry.entry_id))
         self._report_renamed(renamed_tariffs(tariffs, contract, options, today), options)
+        contract = await self._async_with_following(session, options, contract, tariffs, now)
         if contract.dynamic_tariffs:
             contract = contract.with_dynamic_prices(
                 await self._async_dynamic(session, contract, now)
@@ -281,6 +298,66 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             federal_checked=check.federal_per_kwh is not None,
             offline_copy=self._offline,
         )
+
+    def _start_next(self, now: datetime, today: date) -> None:
+        """On the first day of the next tariffs, use the file read ahead: no wait for the
+        operator's site and ElCom in the first minutes of the year."""
+        ahead = self._next
+        if ahead is None or ahead.day > today:
+            return
+        self._next = None
+        if ahead.tariffs is None or ahead.url is None or ahead.document is None:
+            return
+        if ahead.url != self._url and tariffs_on(ahead.tariffs, "electricity", today):
+            self._url = ahead.url
+            self._read = (ahead.url, ahead.document)
+            self._file = (ahead.tariffs, now, today)
+            self._offline = False
+            self.hass.async_create_task(self._async_save(), eager_start=False)
+
+    async def _async_with_following(
+        self,
+        session,
+        options: dict,
+        contract: SwissContract,
+        tariffs: list[Tariff],
+        now: datetime,
+    ) -> SwissContract:
+        """Add the tariffs that follow, once the current ones are about to end."""
+        today = now.astimezone(SWISS_TZ).date()
+        if contract.ends_on - today >= NEXT_TARIFFS_AHEAD:
+            return contract
+        day = contract.ends_on + timedelta(days=1)
+        url: str | None = self._url
+        following: list[Tariff] | None = tariffs
+        if not (tariffs_on(tariffs, "electricity", day) and tariffs_on(tariffs, "grid", day)):
+            ahead = self._next
+            if ahead is None or ahead.day != day or now - ahead.checked >= FILE_MAX_AGE:
+                known = ahead if ahead is not None and ahead.day == day else None
+                ahead = NextTariffs(day, now)
+                try:
+                    found = await self._async_search(session, options, day)
+                except ElcomError as err:
+                    _LOGGER.debug("Tariffs from %s not looked up: %s", day, err)
+                    found = None
+                if found is not None:
+                    ahead.url, ahead.document, ahead.tariffs = found
+                elif known is not None:  # the last one read is better than none
+                    ahead.url, ahead.document, ahead.tariffs = (
+                        known.url,
+                        known.document,
+                        known.tariffs,
+                    )
+                self._next = ahead
+            url, following = ahead.url, ahead.tariffs
+        if url is None or following is None:
+            return contract
+        try:
+            check = await self._async_elcom_check(session, options, day, following, url)
+            return contract.with_following(select_contract(following, options, day, check), day)
+        except UnsupportedTariffError as err:
+            _LOGGER.debug("Tariffs from %s cannot be calculated: %s", day, err)
+            return contract
 
     def _report_unsupported(self, options: dict) -> None:
         """Say in Repairs that the user's tariff cannot be calculated: a mistake in the new
@@ -360,12 +437,12 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         return prices
 
     async def _async_elcom_check(
-        self, session, options: dict, today: date, tariffs: list[Tariff]
+        self, session, options: dict, today: date, tariffs: list[Tariff], url: str | None = None
     ) -> ElcomCheck:
         """Federal charges and missing fees for this contract, checked with ElCom once per
         file, year and choice of tariffs."""
         key = (
-            self._url,
+            url or self._url,
             today.year,
             options[CONF_GRID_TARIFF],
             tuple(regional_names(options.get(CONF_REGIONAL_TARIFF))),
@@ -438,15 +515,19 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
 
     async def _async_load(self, session, url: str, today: date) -> list[Tariff] | None:
         """Tariffs from ``url`` if the file is readable and has tariffs in force today."""
+        if (read := await self._async_read(session, url, today)) is None:
+            return None
+        self._read = (url, read[0])
+        return read[1]
+
+    async def _async_read(self, session, url: str, day: date) -> tuple[dict, list[Tariff]] | None:
+        """The file at ``url`` and its tariffs, if it has some in force on ``day``."""
         try:
             document = await async_fetch_tariff_document(session, url)
         except TariffFileError:
             return None
         tariffs = parse_tariffs(document)
-        if not tariffs_on(tariffs, "electricity", today):
-            return None
-        self._read = (url, document)
-        return tariffs
+        return (document, tariffs) if tariffs_on(tariffs, "electricity", day) else None
 
     async def _async_save(self) -> None:
         """Keep the file just read on disk, when it changed."""
@@ -470,21 +551,31 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         self._url = saved["url"]
         return tariffs
 
-    async def _async_find_file(self, session, options: dict, today: date) -> list[Tariff]:
+    async def _async_search(
+        self, session, options: dict, day: date
+    ) -> tuple[str, dict, list[Tariff]] | None:
+        """Another file of the operator with tariffs in force on ``day``, from ElCom's links."""
         municipality, operator_id = options[CONF_MUNICIPALITY], options[CONF_OPERATOR_ID]
         current = [
             operator.tariff_url
-            for operator in await async_operators_for(session, municipality, today.year)
+            for operator in await async_operators_for(session, municipality, day.year)
             if operator.operator_id == operator_id
         ]
         candidates = await async_tariff_url_candidates(
-            session, municipality, operator_id, today.year, current[0] if current else None
+            session, municipality, operator_id, day.year, current[0] if current else None
         )
         for url in candidates:
-            if url != self._url and (tariffs := await self._async_load(session, url, today)):
-                _LOGGER.info("Tariff file for %s: %s", today.year, url)
-                self._url = url
-                return tariffs
+            if url != self._url and (read := await self._async_read(session, url, day)):
+                _LOGGER.info("Tariff file for %s: %s", day.year, url)
+                return url, *read
+        return None
+
+    async def _async_find_file(self, session, options: dict, today: date) -> list[Tariff]:
+        if (found := await self._async_search(session, options, today)) is not None:
+            url, document, tariffs = found
+            self._url = url
+            self._read = (url, document)
+            return tariffs
         # Usually the operator has not published next year's file yet (or ElCom still
         # links last year's): say so in Repairs. The next refreshes try again.
         ir.async_create_issue(
@@ -495,7 +586,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             severity=ir.IssueSeverity.WARNING,
             translation_key="no_tariffs_in_force",
             translation_placeholders={
-                "operator": options.get(CONF_OPERATOR_NAME) or str(operator_id),
+                "operator": options.get(CONF_OPERATOR_NAME) or str(options[CONF_OPERATOR_ID]),
                 "date": today.isoformat(),
             },
         )
