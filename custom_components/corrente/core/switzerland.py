@@ -755,6 +755,10 @@ class SwissContract:
     # Published per-kWh prices of the dynamic tariffs (CHF without VAT, UTC),
     # by tariff type ("electricity", "grid"); see core/dynamic.py.
     dynamic: Mapping[str, tuple[Segment, ...]] = field(default_factory=dict)
+    # The same household's contract from a day on, when these tariffs end soon: on 31
+    # December the prices of tomorrow are already the new year's.
+    following: SwissContract | None = None
+    following_from: date | None = None
     _starts: Mapping[str, list[datetime]] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -787,10 +791,34 @@ class SwissContract:
         """The tariffs whose price comes from the operator's API."""
         return [tariff for tariff in self._tariffs() if tariff.is_dynamic]
 
+    @property
+    def ends_on(self) -> date:
+        """The last day on which all of its tariffs are in force."""
+        return min(tariff.end_date for tariff in self._tariffs())
+
+    def with_following(self, following: SwissContract, day: date) -> SwissContract:
+        """This contract until ``day``, then ``following``. Without a change when their
+        dynamic prices come from different places: only today's are downloaded."""
+
+        def sources(contract: SwissContract) -> set[tuple[str, str | None]]:
+            return {(t.tariff_type, t.dynamic_url) for t in contract.dynamic_tariffs}
+
+        if sources(following) != sources(self):
+            return self
+        return replace(self, following=following, following_from=day)
+
+    def _after(self, moment: datetime) -> SwissContract | None:
+        """The following contract, when it is the one in force at a moment."""
+        if self.following is None or self.following_from is None:
+            return None
+        started = moment.astimezone(SWISS_TZ).date() >= self.following_from
+        return self.following if started else None
+
     def with_dynamic_prices(self, prices: Mapping[str, Sequence[Segment]]) -> SwissContract:
         """The same contract with newly downloaded dynamic prices."""
         return replace(
             self,
+            following=self.following and self.following.with_dynamic_prices(prices),
             dynamic={
                 kind: tuple(sorted(segments, key=lambda s: s.start))
                 for kind, segments in prices.items()
@@ -824,6 +852,8 @@ class SwissContract:
         """
         if moment.tzinfo is None:
             raise ValueError("moment must be timezone-aware")
+        if (after := self._after(moment)) is not None:
+            return after.price_at(moment)
         local = moment.astimezone(SWISS_TZ)
         federal = self.federal_per_kwh
         if federal is None:  # not checked with ElCom: all of them, unless in the grid's API
@@ -858,7 +888,8 @@ class SwissContract:
 
     def _change_points(self, start: datetime, end: datetime) -> list[datetime]:
         """Moments in ``(start, end)`` where the price may change, in UTC."""
-        times = sorted({t for w in self._windows() for t in w.boundaries()} | {time(0, 0)})
+        windows = [*self._windows(), *(self.following._windows() if self.following else ())]
+        times = sorted({t for w in windows for t in w.boundaries()} | {time(0, 0)})
         first = start.astimezone(SWISS_TZ).date()
         days = (end.astimezone(SWISS_TZ).date() - first).days
         points = {
@@ -910,6 +941,10 @@ class SwissContract:
 
         For dynamic tariffs "high" means above the day's average price.
         """
+        if (after := self._after(moment)) is not None:
+            return after.period_at(moment)
+        if self.following is not None:  # compare with this year's prices only
+            return replace(self, following=None, following_from=None).period_at(moment)
         if not self.is_time_dependent():
             return "single"
         local = moment.astimezone(SWISS_TZ)
