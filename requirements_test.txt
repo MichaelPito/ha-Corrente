@@ -2,4 +2,4 @@
 # it replaces pytest-homeassistant-custom-component, see its README).
 # The bluetooth extra pins habluetooth to Home Assistant's version: without it pip takes
 # the newest one, and the package's own fixtures fail (24 December 2026).
-pytest-homeassistant[bluetooth]==2026.12.3
+pytest-homeassistant[bluetooth]==2026.12.4

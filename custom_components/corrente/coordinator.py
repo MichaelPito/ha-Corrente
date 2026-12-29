@@ -9,9 +9,10 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -239,6 +240,8 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         self._check_store = elcom_check_store(hass, entry.entry_id)
         self._offline = False
         self._next: NextTariffs | None = None
+        self._change_refresh: tuple[date, CALLBACK_TYPE] | None = None
+        entry.async_on_unload(self._cancel_change_refresh)
         self._dynamic: dict[tuple[str, str], list[Segment]] = {}
         self._dynamic_attempt: dict[tuple[str, str], datetime] = {}
         # A stable minute per installation, 0-59, so not everyone calls at once.
@@ -315,6 +318,31 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             self._offline = False
             self.hass.async_create_task(self._async_save(), eager_start=False)
 
+    @callback
+    def _cancel_change_refresh(self) -> None:
+        if self._change_refresh is not None:
+            self._change_refresh[1]()
+            self._change_refresh = None
+
+    def _refresh_on(self, day: date) -> None:
+        """Refresh in the first minute of ``day``, when other tariffs start: a dynamic
+        tariff may move to another address (EKZ 2027 has one per zone), and Repairs should
+        say at once what changed. The second differs per installation."""
+        if self._change_refresh is not None:
+            if self._change_refresh[0] == day:
+                return
+            self._cancel_change_refresh()
+
+        async def refresh(_now: datetime) -> None:
+            self._change_refresh = None
+            await self.async_request_refresh()
+
+        moment = datetime.combine(day, time(0, 0, max(self._minute, 1)), SWISS_TZ)
+        self._change_refresh = (
+            day,
+            async_track_point_in_utc_time(self.hass, refresh, moment.astimezone(UTC)),
+        )
+
     async def _async_with_following(
         self,
         session,
@@ -328,6 +356,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         if contract.ends_on - today >= NEXT_TARIFFS_AHEAD:
             return contract
         day = contract.ends_on + timedelta(days=1)
+        self._refresh_on(day)
         url: str | None = self._url
         following: list[Tariff] | None = tariffs
         if not (tariffs_on(tariffs, "electricity", day) and tariffs_on(tariffs, "grid", day)):

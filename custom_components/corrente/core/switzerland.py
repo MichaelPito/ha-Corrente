@@ -800,8 +800,11 @@ class SwissContract:
         """This contract until ``day``, then ``following``. Without a change when their
         dynamic prices come from different places: only today's are downloaded."""
 
-        def sources(contract: SwissContract) -> set[tuple[str, str | None]]:
-            return {(t.tariff_type, t.dynamic_url) for t in contract.dynamic_tariffs}
+        def sources(contract: SwissContract) -> set[tuple[str, str]]:
+            # Groupe E adds a final "/" to the same address in 2027.
+            return {
+                (t.tariff_type, (t.dynamic_url or "").rstrip("/")) for t in contract.dynamic_tariffs
+            }
 
         if sources(following) != sources(self):
             return self

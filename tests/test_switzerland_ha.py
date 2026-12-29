@@ -307,8 +307,11 @@ async def test_new_year_is_read_ahead(
     await hass.async_block_till_done()
     price = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_price")
     assert float(hass.states.get(price).state) == pytest.approx(contract.price_at(midnight)[0])
-    await coordinator.async_refresh()
-    await hass.async_block_till_done()
+    # In the first minute Corrente refreshes by itself, from the file read ahead.
+    first_minute = midnight + timedelta(minutes=1)
+    freezer.move_to(first_minute)
+    async_fire_time_changed(hass, first_minute)
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert coordinator.last_update_success
     assert coordinator.data.source_url == url_2028
     assert coordinator.data.contract.price_at(midnight) == contract.price_at(midnight)
