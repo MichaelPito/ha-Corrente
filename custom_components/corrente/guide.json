@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.19",
+ "version": "0.3.20",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1223,6 +1223,28 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.20",
+   "date": "2026-12-29",
+   "items": {
+    "en": [
+     "Switzerland: dynamic tariffs that change at the new year (EKZ, Primeo) go on without a gap after midnight.",
+     "EKZ dynamic grid tariff: from 1 January there are four zones (Cluster 1-4). Choose yours in Corrente's options, under Contract or tariff."
+    ],
+    "it": [
+     "Svizzera: le tariffe dinamiche che cambiano a inizio anno (EKZ, Primeo) continuano senza interruzioni dopo mezzanotte.",
+     "Rete dinamica EKZ: dal 1° gennaio ci sono quattro zone (Cluster 1-4). Scegli la tua nelle opzioni di Corrente, in Contratto o tariffa."
+    ],
+    "de": [
+     "Schweiz: Dynamische Tarife, die zum Jahreswechsel ändern (EKZ, Primeo), laufen nach Mitternacht ohne Lücke weiter.",
+     "Dynamischer Netztarif der EKZ: Ab 1. Januar gibt es vier Zonen (Cluster 1-4). Wähle deine in den Optionen von Corrente unter Vertrag oder Tarif."
+    ],
+    "fr": [
+     "Suisse : les tarifs dynamiques qui changent à la nouvelle année (EKZ, Primeo) continuent sans interruption après minuit.",
+     "Tarif de réseau dynamique d'EKZ : dès le 1er janvier, il y a quatre zones (Cluster 1-4). Choisissez la vôtre dans les options de Corrente, sous Contrat ou tarif."
+    ]
+   }
+  },
   {
    "version": "0.3.19",
    "date": "2026-12-28",

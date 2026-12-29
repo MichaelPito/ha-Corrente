@@ -2,6 +2,18 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.20] — 2026-12-29
+
+### Fixed
+- Switzerland, new year: Corrente refreshes by itself in the first minute of the new tariffs. Dynamic tariffs that move to another address (EKZ and Primeo in 2027) no longer stay without a price until the next refresh, up to half an hour, and **Repairs** says at once what changed.
+- Groupe E "Vario": the new year's prices are read ahead too (the operator writes the same address in two ways).
+
+### Good to know
+- EKZ's dynamic grid tariff has four zones from 2027 ("Cluster 1" to "Cluster 4"). Corrente cannot know yours: it takes the first and asks you, in Repairs, to choose.
+
+### Changed
+- Tested on Home Assistant 2026.12.4 (fresh install, with the dynamic tariffs of EKZ, Primeo and Groupe E, and once more with the clock set to the night of 31 December).
+
 ## [0.3.19] — 2026-12-28
 
 ### Fixed
