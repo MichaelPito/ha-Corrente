@@ -20,6 +20,7 @@ from custom_components.corrente.core.switzerland import (
     _is_federal_charge,
     _is_large_consumer,
     _names_place,
+    by_time_of_day,
     canton_of,
     federal_addition,
     metering_per_month,
@@ -1158,3 +1159,27 @@ def test_successor_keeps_the_kind_of_use() -> None:
     tariffs = [replace(model, name=name) for name in names]
     assert successor("Standart Energie", tariffs).name == "Haushalt Energie"
     assert successor("Baustrom temporär", tariffs).name == "Baustrom Energie"
+    # A home's tariff never becomes street lighting or the price paid for solar power.
+    names = ("Strassenbeleuchtung NS Energie", "Ritiro energia ≤ 30 kW", "NS <40A ET Energie")
+    tariffs = [replace(model, name=name) for name in names]
+    assert successor("Strassen 15A Energie", tariffs).name == "NS <40A ET Energie"
+    assert successor("Energia E", tariffs).name == "NS <40A ET Energie"
+
+
+def test_successor_keeps_day_and_night() -> None:
+    """Horgen 2027: the day/night "Basistarif" is gone; the closest name is a single price."""
+    energies = [
+        t
+        for t in parse_tariffs(json.loads((FIXTURES / "ail-2027.json").read_text("utf-8")))
+        if t.tariff_type == "electricity" and not t.is_dynamic
+    ]
+    timed = next(t for t in energies if by_time_of_day(t))
+    flat = next(t for t in energies if not by_time_of_day(t))
+    tariffs = [
+        replace(flat, name="Basistarif Haushalt ET Horgner Naturstrom"),
+        replace(timed, name="Basis Haushalt Horgen DT"),
+    ]
+    assert successor("Basistarif GV", tariffs) is tariffs[0]
+    assert successor("Basistarif GV", tariffs, by_time=True) is tariffs[1]
+    assert successor("Basistarif GV", tariffs, by_time=False) is tariffs[0]
+    assert successor("Basistarif GV", tariffs[:1], by_time=True) is tariffs[0]

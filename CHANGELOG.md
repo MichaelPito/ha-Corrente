@@ -2,6 +2,18 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.21] — 2026-12-30
+
+### Fixed
+- Switzerland, when the operator replaces your tariff: Corrente remembers whether yours had day and night prices and takes a replacement of the same kind. Horgen's day/night "Basistarif" became a single-price tariff in 2027, because its name was closer; so did tariffs of EBL and Unterbäch.
+- Street lighting, provisional connections and the price paid for solar power are no longer proposed in place of a home's tariff.
+
+**Repairs** still asks you to check the replacement and to choose your tariff.
+
+### Good to know
+- Werke Horgen has published its 2027 tariffs: Corrente reads them again.
+- Still without 2027 tariffs on 30 December: AEM Massagno, Stadtwerk Winterthur, AGE Chiasso.
+
 ## [0.3.20] — 2026-12-29
 
 ### Fixed

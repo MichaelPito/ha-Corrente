@@ -1057,7 +1057,8 @@ def canton_of(municipality: int | None) -> str | None:
 # Tariffs for building sites and other temporary connections, never a home's.
 _BUILDING_SITE = re.compile(
     # "Temprorär": EWO's spelling.
-    r"bau(strom|stelle|anschluss)|temp\w{0,3}r[äa]r|chantier|provisoire|cantier|provvisori",
+    r"bau(strom|stelle|anschluss)|temp\w{0,3}r[äa]r|chantier|provisoire|cantier|provvisori"
+    r"|provisorisch",  # Horgen 2026: "Provisorische Anschlüsse"
     re.IGNORECASE,
 )
 
@@ -1071,7 +1072,7 @@ def _for_building_sites(tariff: Tariff) -> bool:
     return bool(_BUILDING_SITE.search(tariff.name))
 
 
-def _by_time_of_day(tariff: Tariff) -> bool:
+def by_time_of_day(tariff: Tariff) -> bool:
     """True for a dynamic tariff or one whose price changes during the day."""
     return tariff.is_dynamic or any(not window.every_day for window in tariff.energy)
 
@@ -1136,7 +1137,7 @@ def suggest_grid(
     same_name = electricity.name.strip().casefold()
 
     def same_shape(grid: Tariff) -> bool:
-        return _by_time_of_day(grid) == _by_time_of_day(electricity)
+        return by_time_of_day(grid) == by_time_of_day(electricity)
 
     def standard(grid: Tariff) -> bool:
         """The operator's standard grid, unless it has the other shape and a grid of the
@@ -1203,6 +1204,11 @@ _LARGE_CUSTOMER = re.compile(
 )
 
 
+_STREET_LIGHTING = re.compile(r"beleuchtung|[ée]clairage|illuminazione", re.IGNORECASE)
+# What the operator pays for solar power, listed among the energy tariffs.
+_FEED_IN = re.compile(r"r[üu]cklieferung|einspeis|refoulement|\britiro\b|immissione", re.IGNORECASE)
+
+
 def usable(tariff: Tariff) -> bool:
     """Whether Corrente can compute this tariff's prices."""
     try:
@@ -1214,18 +1220,28 @@ def usable(tariff: Tariff) -> bool:
 
 def same_use(name: str, candidates: Sequence[Tariff]) -> list[Tariff]:
     """The usable tariffs for the same kind of use as ``name``: building sites, medium
-    voltage and industry, or the rest. All of them when none is."""
+    voltage and industry, street lighting, feed-in, or the rest. All when none is."""
     pool = [t for t in candidates if usable(t)] or list(candidates)
-    for kind in (_BUILDING_SITE, _LARGE_CUSTOMER):
+    for kind in (_BUILDING_SITE, _LARGE_CUSTOMER, _STREET_LIGHTING, _FEED_IN):
         alike = [t for t in pool if bool(kind.search(t.name)) == bool(kind.search(name))]
         pool = alike or pool
     return pool
 
 
-def successor(name: str, candidates: Sequence[Tariff]) -> Tariff | None:
+def successor(
+    name: str, candidates: Sequence[Tariff], by_time: bool | None = None
+) -> Tariff | None:
     """The best guess for a tariff that is gone: the closest name among tariffs for the
-    same kind of use. Only a guess: Repairs asks the user to check it."""
-    return suggest_matching(name, same_use(name, candidates))
+    same kind of use. Only a guess: Repairs asks the user to check it.
+
+    ``by_time``: whether the old price changed during the day, when known. Horgen's
+    day/night "Basistarif" is closer by name to the 2027 "Basistarif Haushalt ET", a
+    single price, than to its day/night "Basis Haushalt Horgen DT".
+    """
+    pool = same_use(name, candidates)
+    if by_time is not None:
+        pool = [t for t in pool if by_time_of_day(t) == by_time] or pool
+    return suggest_matching(name, pool)
 
 
 def suggest_regional_fees(
