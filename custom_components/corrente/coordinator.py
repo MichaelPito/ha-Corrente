@@ -44,6 +44,7 @@ from .core.switzerland import (
     SwissContract,
     Tariff,
     UnsupportedTariffError,
+    by_time_of_day,
     canton_of,
     federal_addition,
     fee_applies,
@@ -122,7 +123,11 @@ class ElcomCheck:
 
 
 def select_contract(
-    tariffs: list[Tariff], options: dict, day: date, check: ElcomCheck | None = None
+    tariffs: list[Tariff],
+    options: dict,
+    day: date,
+    check: ElcomCheck | None = None,
+    by_time: bool | None = None,
 ) -> SwissContract:
     """Pick the user's tariffs that are in force on ``day``.
 
@@ -130,6 +135,7 @@ def select_contract(
     changed ("… 2026" → "… 2027") the tariff is followed. Otherwise it is a guess, and
     ``renamed_tariffs`` says so: the closest name for the energy, the grid tariff that
     goes with it (by name alone "Standart Netznutzung" became "MS Netz Industrie").
+    ``by_time`` is whether the chosen energy price changed during the day.
     """
 
     municipality = options.get(CONF_MUNICIPALITY)
@@ -153,7 +159,7 @@ def select_contract(
         if fee is not None and fee not in fees:  # two old names can lead to one fee
             fees.append(fee)
     name, energies = options[CONF_ELECTRICITY_TARIFF], tariffs_on(tariffs, "electricity", day)
-    electricity = follow_name(name, energies, day.year) or successor(name, energies)
+    electricity = follow_name(name, energies, day.year) or successor(name, energies, by_time)
     name, grids = options[CONF_GRID_TARIFF], tariffs_on(tariffs, "grid", day)
     grid = follow_name(name, grids, day.year)
     if grid is None and electricity is not None:
@@ -236,6 +242,10 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         # The last file read (url, document), saved to disk when it changes.
         self._read: tuple[str, dict] | None = None
         self._saved: int | None = None
+        # The chosen energy tariff's name and whether its price changed during the day,
+        # kept for the year in which the operator drops that name.
+        self._shape: tuple[str, bool] | None = None
+        self._shape_loaded = False
         self._store = tariff_file_store(hass, entry.entry_id)
         self._check_store = elcom_check_store(hass, entry.entry_id)
         self._offline = False
@@ -252,6 +262,10 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         now = dt_util.utcnow()
         today = now.astimezone(SWISS_TZ).date()
         session = async_get_clientsession(self.hass)
+        if not self._shape_loaded:
+            shape = (await self._store.async_load() or {}).get("shape")
+            self._shape = (shape[0], shape[1]) if shape else None
+            self._shape_loaded = True
         self._start_next(now, today)
         try:
             if self._file is None or now - self._file[1] >= FILE_MAX_AGE or self._file[2] != today:
@@ -280,8 +294,9 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
                 issue_id = no_tariffs_issue_id(self.config_entry.entry_id)
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             tariffs = self._file[0]
+            await self._async_remember_shape(options, tariffs, today)
             check = await self._async_elcom_check(session, options, today, tariffs)
-            contract = select_contract(tariffs, options, today, check)
+            contract = select_contract(tariffs, options, today, check, self._by_time(options))
         except ElcomError as err:
             raise UpdateFailed(str(err)) from err
         except UnsupportedTariffError as err:
@@ -383,7 +398,8 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             return contract
         try:
             check = await self._async_elcom_check(session, options, day, following, url)
-            return contract.with_following(select_contract(following, options, day, check), day)
+            chosen = select_contract(following, options, day, check, self._by_time(options))
+            return contract.with_following(chosen, day)
         except UnsupportedTariffError as err:
             _LOGGER.debug("Tariffs from %s cannot be calculated: %s", day, err)
             return contract
@@ -498,7 +514,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
             None,
         )
         options_contract = select_contract(  # the user's tariffs
-            tariffs, options, today, ElcomCheck(grid_figures=figures)
+            tariffs, options, today, ElcomCheck(grid_figures=figures), self._by_time(options)
         )
         for operator in operators:
             if operator.operator_id != options[CONF_OPERATOR_ID]:
@@ -562,10 +578,29 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
         """Keep the file just read on disk, when it changed."""
         if self._read is None:
             return
-        digest = hash(json.dumps(self._read[1], sort_keys=True))
+        digest = hash((json.dumps(self._read[1], sort_keys=True), self._shape))
         if digest != self._saved:
-            await self._store.async_save({"url": self._read[0], "document": self._read[1]})
+            await self._store.async_save(
+                {"url": self._read[0], "document": self._read[1], "shape": self._shape}
+            )
             self._saved = digest
+
+    async def _async_remember_shape(
+        self, options: dict, tariffs: list[Tariff], today: date
+    ) -> None:
+        """While the chosen energy tariff is in the file, note its shape."""
+        name = options[CONF_ELECTRICITY_TARIFF]
+        tariff = follow_name(name, tariffs_on(tariffs, "electricity", today), today.year)
+        if tariff is None or self._shape == (shape := (name, by_time_of_day(tariff))):
+            return
+        self._shape = shape
+        await self._async_save()
+
+    def _by_time(self, options: dict) -> bool | None:
+        """Whether the chosen energy price changed during the day, if known."""
+        if self._shape is None or self._shape[0] != options[CONF_ELECTRICITY_TARIFF]:
+            return None
+        return self._shape[1]
 
     async def _async_last_copy(self, today: date) -> list[Tariff] | None:
         """The last file read (in memory, else on disk) if it has tariffs in force today."""

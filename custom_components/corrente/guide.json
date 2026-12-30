@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.20",
+ "version": "0.3.21",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1223,6 +1223,24 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.21",
+   "date": "2026-12-30",
+   "items": {
+    "en": [
+     "Switzerland: if your operator replaces your tariff, Corrente now looks for one of the same kind (day and night, or a single price). Repairs still asks you to check it."
+    ],
+    "it": [
+     "Svizzera: se il gestore sostituisce la tua tariffa, ora Corrente ne cerca una dello stesso tipo (giorno e notte, o prezzo unico). In Riparazioni ti chiede sempre di controllarla."
+    ],
+    "de": [
+     "Schweiz: Ersetzt dein Netzbetreiber deinen Tarif, sucht Corrente jetzt einen der gleichen Art (Tag und Nacht oder Einheitspreis). Unter Reparaturen wirst du weiterhin gebeten, ihn zu prüfen."
+    ],
+    "fr": [
+     "Suisse : si votre gestionnaire remplace votre tarif, Corrente en cherche désormais un du même type (jour et nuit, ou prix unique). Les Réparations vous demandent toujours de le vérifier."
+    ]
+   }
+  },
   {
    "version": "0.3.20",
    "date": "2026-12-29",

@@ -21,7 +21,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.corrente.const import DOMAIN
 from custom_components.corrente.core.elcom import LINDAS_ENDPOINT
-from custom_components.corrente.core.switzerland import SWISS_TZ, SWISS_VAT
+from custom_components.corrente.core.switzerland import SWISS_TZ, SWISS_VAT, by_time_of_day
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ch"
 AIL_URL = "https://api-ail.prod01.apimanagement.eu20.hana.ondemand.com/prd/tariffs_2027"
@@ -315,6 +315,44 @@ async def test_new_year_is_read_ahead(
     assert coordinator.last_update_success
     assert coordinator.data.source_url == url_2028
     assert coordinator.data.contract.price_at(midnight) == contract.price_at(midnight)
+
+
+async def test_replaced_tariff_keeps_its_shape_after_a_restart(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    """The operator renames its day/night tariff while a single price has a closer name:
+    Corrente remembers that the chosen one was day/night, also if it restarts later."""
+    freezer.move_to(datetime(2027, 12, 1, 10, 0, tzinfo=SWISS_TZ))
+    url_2028 = "https://example.ch/tariffs_2028"
+    chosen = AIL_DAY_NIGHT["electricity_tariff"]
+    document = json.loads((FIXTURES / "ail-2027.json").read_text("utf-8"))
+    flat = next(
+        t
+        for t in document["tariffs"]
+        if t["tariffType"] == "electricity" and "24h" in t["tariffName"]
+    )
+    for tariff in document["tariffs"]:
+        tariff["startDate"], tariff["endDate"] = "2028-01-01", "2028-12-31"
+        if tariff["tariffName"] == chosen:
+            tariff["tariffName"] = "HT/NT"
+    flat["tariffName"] = f"{chosen} neu"
+    lindas = (FIXTURES / "lindas-lugano-2027.json").read_text("utf-8")
+    aioclient_mock.get(AIL_URL, content=(FIXTURES / "ail-2027.json").read_bytes())
+    aioclient_mock.post(LINDAS_ENDPOINT, text=lindas.replace(AIL_URL, url_2028))
+    aioclient_mock.get(url_2028, text=json.dumps(document))
+    entry = MockConfigEntry(domain=DOMAIN, data=AIL_DAY_NIGHT)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.switzerland.data.contract.electricity.name == chosen
+
+    freezer.move_to(datetime(2028, 1, 5, 10, 0, tzinfo=SWISS_TZ))
+    for _ in range(2):  # the second restart finds only the new file on disk
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        contract = entry.runtime_data.switzerland.data.contract
+        assert contract.electricity.name != flat["tariffName"]
+        assert by_time_of_day(contract.electricity)
 
 
 async def test_new_year_without_new_file_raises_a_repair(
