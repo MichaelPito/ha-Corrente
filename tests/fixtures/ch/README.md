@@ -54,3 +54,8 @@ Added on 2026-11-10:
 
 - `groupe-e-2027.json` — Groupe E, Fribourg (`tarifs.json`), trimmed to the 2027 single-price
   and day/night household tariffs: its day/night grid is flagged as the standard one.
+
+Added on 2026-12-31:
+
+- `primeo-all-20261231.json` — Primeo's API, every kind of price for 31 December 2026: "grid" is
+  "grid_usage" plus 0.19 Rp., "integrated" is usage, energy and all the 2027 federal charges

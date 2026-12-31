@@ -77,6 +77,7 @@ from .core.switzerland import (
     SWISS_TZ,
     Tariff,
     UnsupportedTariffError,
+    api_price_type,
     canton_of,
     parse_tariffs,
     regional_names,
@@ -252,7 +253,7 @@ async def _dynamic_prices_error(
             prices = await async_fetch_prices(
                 async_get_clientsession(hass),
                 tariff.dynamic_url,
-                tariff.tariff_type,
+                api_price_type(tariff),
                 start,
                 start + timedelta(days=1),
             )

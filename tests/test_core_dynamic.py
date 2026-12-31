@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from custom_components.corrente.core.switzerland import (
     PriceNotPublishedError,
     SwissContract,
     UnsupportedTariffError,
+    api_price_type,
     federal_addition,
     national_charges,
     parse_tariffs,
@@ -322,32 +324,46 @@ def test_primeo_2026_dynamic_grid_gets_its_api() -> None:
         next(t for t in other if t.is_dynamic and t.tariff_type == "grid").check_supported()
 
 
-def test_primeo_dynamic_grid_holds_the_federal_charges() -> None:
-    """Every Primeo dynamic grid price is a whole number of Rp. plus 3.03, the federal
-    charges; its standard grid leaves them out (ElCom 2026, Aesch BL: 11.927 Rp.)."""
-    grids = tariffs_on(parse_tariffs(load("primeo-2026.json")), "grid", DAY)
-    dynamic = next(t for t in grids if t.is_dynamic)
-    standard = next(t for t in grids if not t.is_dynamic)
-    federal = national_charges(2026)
-    assert federal_addition(grids, 14.6, 2.3, 2026, chosen=standard, elcom_working_rp=11.927) == (
-        federal
-    )
-    assert federal_addition(grids, 14.6, 2.3, 2026, chosen=dynamic, elcom_working_rp=11.927) == 0
-    prices = parse_prices(load("primeo-grid-20261023.json"), "grid")
-    assert {round(100 * s.price - 100 * federal, 6) % 1 for s in prices} == {0.0}
+@pytest.mark.parametrize("name", ["Tarif unitaire réseau", "Tarif double réseau", "Tarif Vario"])
+def test_street_lighting_does_not_decide_the_federal_charges(name: str) -> None:
+    """Groupe E 2026: homes' grid tariffs hold all the charges (single price 11.67 Rp., ElCom
+    11.01 with them), but the street lighting one, 9.17, fits better with 2.3 added."""
+    grids = tariffs_on(parse_tariffs(load("groupe-e-2026.json")), "grid", DAY)
+    chosen = next(t for t in grids if t.name.startswith(name))
+    assert federal_addition(grids, 8.777, 2.3, 2026, chosen=chosen, elcom_working_rp=7.977) == 0
+
+
+def test_primeo_dynamic_grid_without_federal_charges() -> None:
+    """Primeo's "grid" held all the federal charges until 29 December 2026 and 0.19 Rp. of
+    them from the 30th. Corrente reads "grid_usage" and adds the charges itself: the sum
+    is Primeo's own "integrated" price (computed with the 2027 charges)."""
+    answer = load("primeo-all-20261231.json")
+    kinds = ("grid_usage", "grid", "electricity", "integrated")
+    usage, grid, energy, integrated = (parse_prices(answer, kind) for kind in kinds)
+    assert len(usage) == len(grid) == len(energy) == len(integrated) == 96
+    federal = national_charges(2027)
+    for u, g, e, total in zip(usage, grid, energy, integrated, strict=True):
+        assert u.price + e.price + federal == pytest.approx(total.price)
+        assert g.price - u.price == pytest.approx(0.0019)
 
     tariffs = parse_tariffs(load("primeo-2026.json"))
-    energy = next(
-        t for t in tariffs if t.name == "Primeo NetzDynamisch" and t.tariff_type == "electricity"
-    )
-    fees = next(
-        t for t in tariffs if t.name == "Primeo NetzDynamisch" and t.tariff_type == "regional_fees"
+    grids = tariffs_on(tariffs, "grid", DAY)
+    dynamic = next(t for t in grids if t.is_dynamic)
+    assert api_price_type(dynamic) == "grid_usage"
+    assert api_price_type(replace(dynamic, tariff_type="electricity")) == "electricity"
+    assert api_price_type(replace(dynamic, dynamic_url="https://api.example.ch/v1")) == "grid"
+    charges = national_charges(2026)
+    checked = federal_addition(grids, 14.6, 2.3, 2026, chosen=dynamic, elcom_working_rp=11.927)
+    assert checked == charges
+    clock, fees = (
+        next(t for t in tariffs if t.name == "Primeo NetzDynamisch" and t.tariff_type == kind)
+        for kind in ("electricity", "regional_fees")
     )
     contract = SwissContract(
-        electricity=energy, grid=dynamic, regional_fees=fees, canton="BL", municipality=2761
-    ).with_dynamic_prices({"grid": prices})
-    midnight = datetime(2026, 10, 23, 0, 0, tzinfo=SWISS_TZ)  # Friday, night energy price
-    expected = (0.13 + 0.0703 + 0.00025) * (1 + SWISS_VAT)  # federal charges not added again
+        electricity=clock, grid=dynamic, regional_fees=fees, canton="BL", municipality=2761
+    ).with_dynamic_prices({"grid": usage})
+    midnight = datetime(2026, 12, 31, 0, 0, tzinfo=SWISS_TZ)  # Thursday, night energy price
+    expected = (0.13 + 0.04 + 0.00025 + charges) * (1 + SWISS_VAT)
     assert contract.price_at(midnight)[0] == pytest.approx(expected, abs=1e-6)
 
 

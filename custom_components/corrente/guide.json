@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.21",
+ "version": "0.3.22",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1223,6 +1223,28 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.22",
+   "date": "2026-12-31",
+   "items": {
+    "en": [
+     "Switzerland, Primeo dynamic tariffs: corrected the price, about 3 Rp./kWh too low since 30 December, when Primeo changed its price service.",
+     "Switzerland, Groupe E day/night and Vario tariffs: corrected the 2026 price, 2.3 Rp./kWh (plus VAT) too high."
+    ],
+    "it": [
+     "Svizzera, tariffe dinamiche Primeo: corretto il prezzo, circa 3 centesimi al kWh troppo basso dal 30 dicembre, quando Primeo ha cambiato il suo servizio dei prezzi.",
+     "Svizzera, tariffe a due fasce e Vario di Groupe E: corretto il prezzo del 2026, troppo alto di 2,3 centesimi al kWh (più IVA)."
+    ],
+    "de": [
+     "Schweiz, dynamische Tarife von Primeo: Preis korrigiert. Er war seit dem 30. Dezember rund 3 Rp./kWh zu tief, weil Primeo seinen Preisdienst geändert hat.",
+     "Schweiz, Doppeltarif und Vario von Groupe E: Preis 2026 korrigiert, er war 2,3 Rp./kWh (plus MwSt.) zu hoch."
+    ],
+    "fr": [
+     "Suisse, tarifs dynamiques de Primeo : prix corrigé. Il était trop bas d'environ 3 ct./kWh depuis le 30 décembre, quand Primeo a modifié son service de prix.",
+     "Suisse, tarifs double et Vario de Groupe E : prix 2026 corrigé, il était trop élevé de 2,3 ct./kWh (plus TVA)."
+    ]
+   }
+  },
   {
    "version": "0.3.21",
    "date": "2026-12-30",
