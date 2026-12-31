@@ -2,6 +2,12 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.22] — 2026-12-31
+
+### Fixed
+- Primeo's dynamic tariffs ("NetzDynamisch", from 2027 "Primeo Dynamisch"): on 30 December Primeo changed what its grid price contains, and Corrente's price became about 3 Rp./kWh too low (VAT included). Corrente now reads Primeo's price for grid usage alone and adds the federal charges itself. The result matches the total Primeo publishes (without municipal fees), for each of the 96 quarter hours of 31 December.
+- Groupe E, day/night and "Vario" grid tariffs in 2026: the federal grid surcharge (2.3 Rp./kWh) was counted twice, because Corrente compared ElCom's household figure with Groupe E's street lighting tariff. Street lighting no longer takes part in that comparison.
+
 ## [0.3.21] — 2026-12-30
 
 ### Fixed

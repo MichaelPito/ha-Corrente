@@ -82,15 +82,18 @@ KNOWN_DYNAMIC_URLS: dict[tuple[str, str, int], str] = {
     ),
 }
 
-# APIs whose grid prices hold the federal charges although the operator's other grid
-# tariffs leave them out. Primeo, 1-25 October 2026: every one of 2404 quarter-hour
-# prices is a whole number of Rp. plus 3.03, the 2026 federal charges.
-_DYNAMIC_GRID_WITH_FEDERAL_CHARGES = {"tarife.primeo-energie.ch"}
+# APIs whose "grid" price holds some federal charges, so "grid_usage", which never does,
+# is read instead and the charges are added as for any other tariff. Primeo's "grid" was
+# grid usage plus all of them (3.03 Rp.) until 29 December 2026, and plus only 0.19 Rp.
+# from the 30th, past days included; its "integrated" is usage + energy + all of them.
+_READ_GRID_USAGE = {"tarife.primeo-energie.ch"}
 
 
-def grid_includes_federal_charges(grid: Tariff) -> bool:
-    """Whether a dynamic grid tariff's API prices already hold the federal charges."""
-    return grid.is_dynamic and api_host(grid.dynamic_url) in _DYNAMIC_GRID_WITH_FEDERAL_CHARGES
+def api_price_type(tariff: Tariff) -> str:
+    """The price to ask a dynamic tariff's API for."""
+    if tariff.tariff_type == "grid" and api_host(tariff.dynamic_url) in _READ_GRID_USAGE:
+        return "grid_usage"
+    return tariff.tariff_type
 
 
 def federal_addition(
@@ -133,8 +136,6 @@ def federal_addition(
     month", ElCom: 66 CHF a year), which made a 2.85 Rp. difference look like one
     of the hypotheses.
     """
-    if chosen is not None and grid_includes_federal_charges(chosen):
-        return 0.0
     with_base = elcom_working_rp is None
     if with_base:
         target = elcom_grid_rp + elcom_aidfee_rp  # what ElCom says grid costs, all charges in
@@ -166,7 +167,11 @@ def federal_addition(
     def is_priced(tariff: Tariff) -> bool:
         return bool(tariff.energy) and not tariff.is_dynamic
 
-    pool = [t for t in grid_tariffs if is_flat(t)] or [t for t in grid_tariffs if is_priced(t)]
+    # Not street lighting: ElCom's figure is a home's. With the same customer group as
+    # homes, Groupe E's 2026 "Tarif EP" made the surcharge count twice with the day/night
+    # and the dynamic grid.
+    grids = [t for t in grid_tariffs if t == chosen or not _STREET_LIGHTING.search(t.name)]
+    pool = [t for t in grids if is_flat(t)] or [t for t in grids if is_priced(t)]
     choices = [[t for t in pool if t.standard]]
     if chosen is not None:
         choices = [
@@ -859,10 +864,8 @@ class SwissContract:
             return after.price_at(moment)
         local = moment.astimezone(SWISS_TZ)
         federal = self.federal_per_kwh
-        if federal is None:  # not checked with ElCom: all of them, unless in the grid's API
+        if federal is None:  # not checked with ElCom: all of them
             federal = national_charges(local.year)
-            if grid_includes_federal_charges(self.grid):
-                federal = 0.0
         total, any_gap = federal + self.other_fees_per_kwh, False
         # Each tariff has its own schedule: price them separately, then add up.
         for tariff in self._tariffs():
@@ -1204,7 +1207,11 @@ _LARGE_CUSTOMER = re.compile(
 )
 
 
-_STREET_LIGHTING = re.compile(r"beleuchtung|[ée]clairage|illuminazione", re.IGNORECASE)
+_STREET_LIGHTING = re.compile(
+    # Groupe E: "Tarif EP réseau / Tarif OEB Netz" (éclairage public, öffentliche Beleuchtung).
+    r"beleuchtung|[ée]clairage|illuminazione|\btarif (EP|OEB)\b",
+    re.IGNORECASE,
+)
 # What the operator pays for solar power, listed among the energy tariffs.
 _FEED_IN = re.compile(r"r[üu]cklieferung|einspeis|refoulement|\britiro\b|immissione", re.IGNORECASE)
 

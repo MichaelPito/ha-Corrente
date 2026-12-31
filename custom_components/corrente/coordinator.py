@@ -44,6 +44,7 @@ from .core.switzerland import (
     SwissContract,
     Tariff,
     UnsupportedTariffError,
+    api_price_type,
     by_time_of_day,
     canton_of,
     federal_addition,
@@ -466,7 +467,7 @@ class SwissTariffCoordinator(DataUpdateCoordinator[SwissTariffData]):
                 self._dynamic_attempt[key] = now
                 try:
                     fresh = await async_fetch_prices(
-                        session, tariff.dynamic_url, tariff.tariff_type, midnight, day_after
+                        session, tariff.dynamic_url, api_price_type(tariff), midnight, day_after
                     )
                 except DynamicTariffError as err:
                     if need_today:
