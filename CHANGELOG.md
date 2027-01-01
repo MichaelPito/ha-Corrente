@@ -2,6 +2,16 @@
 
 All notable changes to Corrente. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.23] — 2027-01-01
+
+### Fixed
+- Groupe E "Vario" from 1 January 2027: Corrente's price was 2.66 Rp./kWh (plus VAT) too low. The dynamic grid price Groupe E publishes no longer contains most of the federal charges, while its other grid tariffs still do. With the day/night "REGIO" energy tariff, the result now matches the total Groupe E publishes for each of the 96 quarter hours of 1 January.
+
+### Good to know
+- Checked with the real prices of 1 January: Primeo's total matches too (without municipal fees), and EKZ publishes prices for all four zones of its dynamic grid tariff.
+- BKW does not publish the grid prices of "Sonne Scheint // Plein Soleil" yet, so Corrente cannot use that tariff.
+- Still without 2027 tariffs: AEM Massagno, Stadtwerk Winterthur, AGE Chiasso.
+
 ## [0.3.22] — 2026-12-31
 
 ### Fixed

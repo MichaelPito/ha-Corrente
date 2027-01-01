@@ -1,6 +1,6 @@
 {
  "_comment": "Corrente's guide inside Home Assistant (docs/ONBOARDING.md). Update at every release: a test checks it.",
- "version": "0.3.22",
+ "version": "0.3.23",
  "tour": [
   "welcome",
   "setup_italy",
@@ -1223,6 +1223,24 @@
   }
  ],
  "whats_new": [
+  {
+   "version": "0.3.23",
+   "date": "2027-01-01",
+   "items": {
+    "en": [
+     "Switzerland, Groupe E Vario tariff: corrected the 2027 price, 2.66 Rp./kWh (plus VAT) too low since 1 January."
+    ],
+    "it": [
+     "Svizzera, tariffa Vario di Groupe E: corretto il prezzo del 2027, troppo basso di 2,66 centesimi al kWh (più IVA) dal 1° gennaio."
+    ],
+    "de": [
+     "Schweiz, Tarif Vario von Groupe E: Preis 2027 korrigiert, er war seit dem 1. Januar 2,66 Rp./kWh (plus MwSt.) zu tief."
+    ],
+    "fr": [
+     "Suisse, tarif Vario de Groupe E : prix 2027 corrigé, il était trop bas de 2,66 ct./kWh (plus TVA) depuis le 1er janvier."
+    ]
+   }
+  },
   {
    "version": "0.3.22",
    "date": "2026-12-31",

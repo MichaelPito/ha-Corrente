@@ -588,6 +588,30 @@
      "priceUnit": "CHF/kWh"
     }
    }
+  },
+  {
+   "customerVoltageLevel": 7,
+   "tariffName": "Tarif Vario réseau / Tarif Vario Netz",
+   "tariffType": "grid",
+   "standardBasegroup": false,
+   "tariffForm": "dynamic",
+   "startDate": "2027-01-01",
+   "endDate": "2027-12-31",
+   "comment": "Tarif dynamique",
+   "customerType": "< 100 MWh/an",
+   "prices": {
+    "base": {
+     "price": 3,
+     "priceUnit": "CHF/M"
+    },
+    "refundStorage": {
+     "price": 0.0472,
+     "priceUnit": "CHF/kWh"
+    },
+    "dynamic": {
+     "url": "https://api.tariffs.groupe-e.ch/v2/tariffs/"
+    }
+   }
   }
  ]
 }
