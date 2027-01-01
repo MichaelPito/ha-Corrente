@@ -88,12 +88,31 @@ KNOWN_DYNAMIC_URLS: dict[tuple[str, str, int], str] = {
 # from the 30th, past days included; its "integrated" is usage + energy + all of them.
 _READ_GRID_USAGE = {"tarife.primeo-energie.ch"}
 
+# APIs whose "grid" price holds only part of the federal charges although the operator's
+# other grid tariffs hold them all: (first year, the part, CHF/kWh). Groupe E, from
+# 1 January 2027: its "integrated" price is grid + energy + 2.66 Rp. for each quarter
+# hour, so 0.19 of the 2.85 Rp. is in the grid price. It offers no "grid_usage".
+_DYNAMIC_GRID_HOLDS = {"api.tariffs.groupe-e.ch": (2027, 0.0019)}
+
 
 def api_price_type(tariff: Tariff) -> str:
     """The price to ask a dynamic tariff's API for."""
     if tariff.tariff_type == "grid" and api_host(tariff.dynamic_url) in _READ_GRID_USAGE:
         return "grid_usage"
     return tariff.tariff_type
+
+
+def _charges_missing_in_api(grid: Tariff, year: int) -> float | None:
+    """The federal charges to add to a dynamic grid price, when known from the operator's
+    own total; None to compare the operator's other tariffs with ElCom instead."""
+    if not grid.is_dynamic:
+        return None
+    if api_price_type(grid) == "grid_usage":
+        return national_charges(year)
+    since, held = _DYNAMIC_GRID_HOLDS.get(api_host(grid.dynamic_url) or "", (None, 0.0))
+    if since is None or year < since:
+        return None
+    return round(national_charges(year) - held, 6)
 
 
 def federal_addition(
@@ -136,6 +155,8 @@ def federal_addition(
     month", ElCom: 66 CHF a year), which made a 2.85 Rp. difference look like one
     of the hypotheses.
     """
+    if chosen is not None and (missing := _charges_missing_in_api(chosen, year)) is not None:
+        return missing
     with_base = elcom_working_rp is None
     if with_base:
         target = elcom_grid_rp + elcom_aidfee_rp  # what ElCom says grid costs, all charges in

@@ -59,3 +59,9 @@ Added on 2026-12-31:
 
 - `primeo-all-20261231.json` — Primeo's API, every kind of price for 31 December 2026: "grid" is
   "grid_usage" plus 0.19 Rp., "integrated" is usage, energy and all the 2027 federal charges
+
+Added on 2027-01-01:
+
+- `groupe-e-all-20270101.json` — Groupe E's API, "grid" and "integrated" for 1 January 2027:
+  "integrated" is grid, the day/night REGIO energy and 2.66 of the 2.85 Rp. of federal charges
+- `groupe-e-2027.json` now also holds the dynamic grid tariff "Vario"

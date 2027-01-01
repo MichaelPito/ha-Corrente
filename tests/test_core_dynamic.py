@@ -333,6 +333,34 @@ def test_street_lighting_does_not_decide_the_federal_charges(name: str) -> None:
     assert federal_addition(grids, 8.777, 2.3, 2026, chosen=chosen, elcom_working_rp=7.977) == 0
 
 
+def test_groupe_e_2027_dynamic_grid_holds_part_of_the_charges() -> None:
+    """From 2027 the API's grid price leaves out 2.66 of the 2.85 Rp. of federal charges, the
+    file's other grid tariffs hold them all. Checked with Groupe E's own total."""
+    day = datetime(2027, 1, 1, tzinfo=SWISS_TZ).date()
+    tariffs = parse_tariffs(load("groupe-e-2027.json"))
+    grids = tariffs_on(tariffs, "grid", day)
+    vario = next(t for t in grids if t.is_dynamic)
+    answer = load("groupe-e-all-20270101.json")
+    addition = {
+        t.name: federal_addition(grids, 9.193, 2.3, 2027, chosen=t, elcom_working_rp=8.393)
+        for t in grids
+    }
+    assert addition[vario.name] == pytest.approx(0.0266)
+    assert next(a for n, a in addition.items() if n.startswith("Tarif double")) == 0
+    energies = tariffs_on(tariffs, "electricity", day)
+    energy = next(t for t in energies if t.name.startswith("Tarif double REGIO énergie"))
+    contract = SwissContract(
+        electricity=energy,
+        grid=vario,
+        federal_per_kwh=addition[vario.name],
+    ).with_dynamic_prices({"grid": parse_prices(answer, "grid")})
+    totals = parse_prices(answer, "integrated")
+    assert len(totals) == 96
+    for total in totals:
+        expected = total.price * (1 + SWISS_VAT)
+        assert contract.price_at(total.start)[0] == pytest.approx(expected, abs=2e-6)
+
+
 def test_primeo_dynamic_grid_without_federal_charges() -> None:
     """Primeo's "grid" held all the federal charges until 29 December 2026 and 0.19 Rp. of
     them from the 30th. Corrente reads "grid_usage" and adds the charges itself: the sum
